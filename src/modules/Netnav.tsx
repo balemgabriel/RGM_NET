@@ -301,6 +301,28 @@ const RED_MAP_STYLE: StyleSpecification = {
       layout: { visibility: "none" },
       paint: { "line-color": ["get", "corHex"], "line-width": 2 },
     },
+    // Highlight de hover: borda (e leve preenchimento) na cor da facção dominante
+    {
+      id: "territories-hover-fill",
+      type: "fill",
+      source: "territories",
+      layout: { visibility: "none" },
+      filter: ["==", ["get", "id"], ""],
+      paint: { "fill-color": ["get", "factionCorHex"], "fill-opacity": 0.08 },
+    },
+    {
+      id: "territories-hover-line",
+      type: "line",
+      source: "territories",
+      layout: { visibility: "none" },
+      filter: ["==", ["get", "id"], ""],
+      paint: {
+        "line-color": ["get", "factionCorHex"],
+        "line-width": 3,
+        "line-opacity": 0.95,
+        "line-blur": 0.4,
+      },
+    },
     {
       id: "route-line",
       type: "line",
@@ -424,7 +446,7 @@ export function NetnavModule() {
   >(() => {});
 
   const [mapReady, setMapReady] = useState(false);
-  const [showTerritories, setShowTerritories] = useState(false);
+  const [showTerritories, setShowTerritories] = useState(true);
   const [selectedTerritory, setSelectedTerritory] = useState<Territory | null>(null);
   const [routeOpen, setRouteOpen] = useState(false);
   const [routeMinimized, setRouteMinimized] = useState(false);
@@ -453,6 +475,20 @@ export function NetnavModule() {
 
   clickModeRef.current = clickMode;
   drawnPointsRef.current = drawnPoints;
+
+  const hoveredTerritoryRef = useRef<string | null>(null);
+  const setTerritoryHover = useCallback((id: string | null) => {
+    const map = mapRef.current;
+    if (!map || hoveredTerritoryRef.current === id) return;
+    hoveredTerritoryRef.current = id;
+    const filter = ["==", ["get", "id"], id ?? ""] as maplibregl.FilterSpecification;
+    if (map.getLayer("territories-hover-fill")) {
+      map.setFilter("territories-hover-fill", filter);
+    }
+    if (map.getLayer("territories-hover-line")) {
+      map.setFilter("territories-hover-line", filter);
+    }
+  }, []);
 
   // Inicialização do MapLibre com estilo vetorial próprio (sem estilo remoto).
   useEffect(() => {
@@ -504,6 +540,23 @@ export function NetnavModule() {
           .setLngLat(ringCenter(city.geometry.coordinates[0]))
           .addTo(map);
       }
+
+      // Hover nos bairros/territórios: destaca a borda na cor da facção dominante.
+      map.on("mousemove", "territories-fill", (event) => {
+        const id = event.features?.[0]?.properties?.id as string | undefined;
+        if (!id) return;
+        setTerritoryHover(id);
+        if (clickModeRef.current === "none") {
+          map.getCanvas().style.cursor = "pointer";
+        }
+      });
+      map.on("mouseleave", "territories-fill", () => {
+        setTerritoryHover(null);
+        if (clickModeRef.current === "none") {
+          map.getCanvas().style.cursor = "";
+        }
+      });
+
       setMapReady(true);
       map.resize();
       map.triggerRepaint();
@@ -552,7 +605,7 @@ export function NetnavModule() {
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [setTerritoryHover]);
 
   // Sincroniza territórios
   useEffect(() => {
@@ -560,25 +613,44 @@ export function NetnavModule() {
     const src = mapRef.current.getSource("territories") as maplibregl.GeoJSONSource | undefined;
     src?.setData({
       type: "FeatureCollection",
-      features: state.territories.map((t) => ({
-        type: "Feature",
-        id: t.id,
-        properties: { id: t.id, corHex: t.corHex, nome: t.nome },
-        geometry: t.geometry,
-      })),
+      features: state.territories.map((t) => {
+        const faction = state.factions.find((f) => f.nome === t.faccao);
+        return {
+          type: "Feature",
+          id: t.id,
+          properties: {
+            id: t.id,
+            corHex: t.corHex,
+            factionCorHex: faction?.corHex ?? t.corHex,
+            nome: t.nome,
+          },
+          geometry: t.geometry,
+        };
+      }),
     });
-  }, [state.territories, mapReady]);
+  }, [state.territories, state.factions, mapReady]);
 
-  // Alterna visibilidade da camada de territórios
+  // Alterna visibilidade da camada de territórios (inclui camadas de hover)
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    for (const id of ["territories-fill", "territories-line"]) {
+    for (const id of [
+      "territories-fill",
+      "territories-line",
+      "territories-hover-fill",
+      "territories-hover-line",
+    ]) {
       if (map.getLayer(id)) {
         map.setLayoutProperty(id, "visibility", showTerritories ? "visible" : "none");
       }
     }
-  }, [showTerritories, mapReady]);
+    if (!showTerritories) {
+      setTerritoryHover(null);
+      if (map.getCanvas().style.cursor === "pointer") {
+        map.getCanvas().style.cursor = "";
+      }
+    }
+  }, [showTerritories, mapReady, setTerritoryHover]);
 
   // Sincroniza rota
   useEffect(() => {
