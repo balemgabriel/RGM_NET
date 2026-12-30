@@ -3,14 +3,19 @@
 import * as maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import {
+  Building2,
   Crosshair,
+  Flag,
   Layers,
   MapPin,
   Maximize2,
   Minimize2,
   Navigation,
+  Network,
   Search,
+  ShieldAlert,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -292,24 +297,21 @@ const RED_MAP_STYLE: StyleSpecification = {
       type: "fill",
       source: "territories",
       layout: { visibility: "none" },
-      paint: { "fill-color": ["get", "corHex"], "fill-opacity": 0.18 },
+      // Invisível: serve apenas como área de hit-test (clique/hover), sem tingir o bairro.
+      paint: { "fill-color": ["get", "corHex"], "fill-opacity": 0 },
     },
     {
       id: "territories-line",
       type: "line",
       source: "territories",
       layout: { visibility: "none" },
-      paint: { "line-color": ["get", "corHex"], "line-width": 2 },
+      paint: {
+        "line-color": ["get", "corHex"],
+        "line-width": 1.5,
+        "line-opacity": 0.65,
+      },
     },
-    // Highlight de hover: borda (e leve preenchimento) na cor da facção dominante
-    {
-      id: "territories-hover-fill",
-      type: "fill",
-      source: "territories",
-      layout: { visibility: "none" },
-      filter: ["==", ["get", "id"], ""],
-      paint: { "fill-color": ["get", "factionCorHex"], "fill-opacity": 0.08 },
-    },
+    // Highlight de hover: apenas a borda, na cor da facção dominante
     {
       id: "territories-hover-line",
       type: "line",
@@ -319,8 +321,8 @@ const RED_MAP_STYLE: StyleSpecification = {
       paint: {
         "line-color": ["get", "factionCorHex"],
         "line-width": 3,
-        "line-opacity": 0.95,
-        "line-blur": 0.4,
+        "line-opacity": 1,
+        "line-blur": 0.6,
       },
     },
     {
@@ -357,6 +359,26 @@ const MODE_FACTOR: Record<TravelMode, number> = {
   "Carro/Moto": 1,
   "Transporte Corp": 0.75,
 };
+
+const FACTION_ICONS: Record<string, typeof Flag> = {
+  ARSK: Building2,
+  CNX: Network,
+  MIL: ShieldAlert,
+  IND: Users,
+};
+
+function factionIconFor(faction?: { sigla: string; nome: string } | null) {
+  if (faction) {
+    const bySigla = FACTION_ICONS[faction.sigla];
+    if (bySigla) return bySigla;
+    const nome = faction.nome.toLowerCase();
+    if (nome.includes("arasaka")) return Building2;
+    if (nome.includes("conexão") || nome.includes("guaíba")) return Network;
+    if (nome.includes("milícia")) return ShieldAlert;
+    if (nome.includes("independente")) return Users;
+  }
+  return Flag;
+}
 
 function makeWaypointElement(kind: "origin" | "destination"): HTMLDivElement {
   const el = document.createElement("div");
@@ -476,15 +498,15 @@ export function NetnavModule() {
   clickModeRef.current = clickMode;
   drawnPointsRef.current = drawnPoints;
 
+  const [hoveredTerritoryId, setHoveredTerritoryId] = useState<string | null>(null);
   const hoveredTerritoryRef = useRef<string | null>(null);
   const setTerritoryHover = useCallback((id: string | null) => {
-    const map = mapRef.current;
-    if (!map || hoveredTerritoryRef.current === id) return;
+    if (hoveredTerritoryRef.current === id) return;
     hoveredTerritoryRef.current = id;
+    setHoveredTerritoryId(id);
+    const map = mapRef.current;
+    if (!map) return;
     const filter = ["==", ["get", "id"], id ?? ""] as maplibregl.FilterSpecification;
-    if (map.getLayer("territories-hover-fill")) {
-      map.setFilter("territories-hover-fill", filter);
-    }
     if (map.getLayer("territories-hover-line")) {
       map.setFilter("territories-hover-line", filter);
     }
@@ -634,12 +656,7 @@ export function NetnavModule() {
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    for (const id of [
-      "territories-fill",
-      "territories-line",
-      "territories-hover-fill",
-      "territories-hover-line",
-    ]) {
+    for (const id of ["territories-fill", "territories-line", "territories-hover-line"]) {
       if (map.getLayer(id)) {
         map.setLayoutProperty(id, "visibility", showTerritories ? "visible" : "none");
       }
@@ -921,12 +938,57 @@ export function NetnavModule() {
     setShowTerritories(true);
   };
 
+  const hoveredTerritory = hoveredTerritoryId
+    ? state.territories.find((t) => t.id === hoveredTerritoryId) ?? null
+    : null;
+  const hoveredFaction = hoveredTerritory
+    ? state.factions.find((f) => f.nome === hoveredTerritory.faccao) ?? null
+    : null;
+  const HoveredFactionIcon = factionIconFor(hoveredFaction);
+  const hoveredFactionColor = hoveredFaction?.corHex ?? hoveredTerritory?.corHex ?? "#ff003c";
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-[var(--cp-bg)]">
       <div
         ref={containerRef}
         className={`netnav-map h-full w-full ${gmMode ? "netnav-gm-open" : ""}`}
       />
+
+      {/* CARD DE HOVER DO BAIRRO (canto direito) */}
+      {hoveredTerritory && (
+        <div
+          className="pointer-events-none absolute right-2 top-1/2 z-20 flex min-h-36 w-40 -translate-y-1/2 flex-col justify-between border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] p-2.5 shadow-[0_0_18px_rgba(0,0,0,0.55)] backdrop-blur-md sm:right-3 sm:w-44"
+          style={{ borderLeftColor: hoveredFactionColor, borderLeftWidth: 2 }}
+          aria-live="polite"
+        >
+          <div>
+            <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
+              BAIRRO
+            </span>
+            <p className="hud-label mt-0.5 text-sm leading-tight text-white">
+              {hoveredTerritory.nome}
+            </p>
+          </div>
+          <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--cp-line)] pt-2">
+            <HoveredFactionIcon
+              size={16}
+              className="shrink-0"
+              style={{ color: hoveredFactionColor }}
+            />
+            <div className="min-w-0">
+              <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
+                FACÇÃO
+              </span>
+              <span
+                className="hud-label block truncate text-[11px] leading-tight"
+                style={{ color: hoveredFactionColor }}
+              >
+                {hoveredTerritory.faccao}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* BARRA SUPERIOR DO MAPA (abaixo do header flutuante) */}
       <div
