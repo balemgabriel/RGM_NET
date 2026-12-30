@@ -851,10 +851,17 @@ export function NetnavModule() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[var(--cp-bg)]">
-      <div ref={containerRef} className="absolute inset-0" />
+      <div
+        ref={containerRef}
+        className={`netnav-map h-full w-full ${gmMode ? "netnav-gm-open" : ""}`}
+      />
 
-      {/* BARRA SUPERIOR DO MAPA */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 z-10 space-y-2">
+      {/* BARRA SUPERIOR DO MAPA (abaixo do header flutuante) */}
+      <div
+        className={`pointer-events-none absolute inset-x-2 z-10 space-y-2 ${
+          gmMode ? "top-[102px]" : "top-[62px]"
+        }`}
+      >
         <div className="pointer-events-auto flex items-center justify-between gap-2 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.92)] px-2.5 py-1.5 backdrop-blur-sm">
           <span className="hud-label text-xs text-[var(--cp-red)]">NETNAV // RANGE POA-METRO</span>
           <div className="flex gap-1.5">
@@ -973,7 +980,7 @@ export function NetnavModule() {
 
       {/* PAINEL DE MISSÃO DO CANAL (FLAVOR ONLY) */}
       {selectedMission && !routeOpen && !territoryForm && !selectedTerritory && (
-        <div className="absolute inset-x-2 bottom-2 z-20 max-h-[55%] overflow-y-auto">
+        <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
           <HudPanel brackets elevated label="// MISSÃO DO CANAL" code="FLAVOR.ONLY">
             <div className="p-3">
               <div className="mb-2 flex items-start justify-between gap-2">
@@ -1026,7 +1033,7 @@ export function NetnavModule() {
 
       {/* PAINEL DE TERRITÓRIO */}
       {selectedTerritory && !routeOpen && !territoryForm && (
-        <div className="absolute inset-x-2 bottom-2 z-20 max-h-[55%] overflow-y-auto">
+        <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
           <HudPanel brackets elevated label="// SCAN KIROSHI" code="POA-051">
             <div className="p-3">
               <div className="mb-2 flex items-start justify-between gap-2">
@@ -1081,7 +1088,7 @@ export function NetnavModule() {
       {routeOpen && !territoryForm && !selectedMission && (
         <div
           id="netnav-route-panel"
-          className="absolute inset-x-2 bottom-2 z-20 max-h-[68%] overflow-y-auto"
+          className="absolute inset-x-2 bottom-[76px] z-20 max-h-[68%] overflow-y-auto"
         >
           <HudPanel brackets elevated label="// TRAÇAR ROTA" code="OSRM.POA">
             <div className={routeMinimized ? "px-3 py-2" : "space-y-2.5 p-3"}>

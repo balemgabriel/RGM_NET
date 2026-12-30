@@ -61,9 +61,9 @@ export function GigsModule() {
     <div className="space-y-3 p-3 pb-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="hud-label text-xl text-[var(--cp-red)]">GIGS // CONTRATOS</h1>
+          <h1 className="hud-label text-xl text-[var(--cp-red)]">TRAMPOS // CONTRATOS</h1>
           <p className="text-xs text-[var(--cp-dim)]">
-            {state.gigs.length} contratos na rede · POA-METRO
+            {state.gigs.length} trampos na rede · POA-METRO
           </p>
         </div>
         {gmMode && (
@@ -72,7 +72,7 @@ export function GigsModule() {
             className="hud-btn hud-btn-primary text-xs"
             onClick={() => openEditor(emptyGig())}
           >
-            <Plus size={14} /> NOVA GIG
+            <Plus size={14} /> NOVO TRAMPO
           </button>
         )}
       </div>
@@ -189,7 +189,7 @@ export function GigsModule() {
             </label>
             <div className="flex gap-2 pt-1">
               <button type="submit" className="hud-btn hud-btn-primary flex-1">
-                SALVAR GIG
+                SALVAR TRAMPO
               </button>
               <button type="button" className="hud-btn" onClick={() => setEditing(null)}>
                 CANCELAR
@@ -200,7 +200,7 @@ export function GigsModule() {
       )}
 
       {state.gigs.map((gig, index) => (
-        <HudPanel key={gig.id} code={`GIG.${String(index + 1).padStart(2, "0")}`}>
+        <HudPanel key={gig.id} code={`TRM.${String(index + 1).padStart(2, "0")}`}>
           <div className="p-3">
             <div className="mb-1 flex items-start justify-between gap-2">
               <h2 className="hud-label text-base leading-tight text-white">{gig.titulo}</h2>
@@ -269,7 +269,7 @@ export function GigsModule() {
       {state.gigs.length === 0 && (
         <div className="hud-panel p-6 text-center text-sm text-[var(--cp-dim)]">
           <Briefcase className="mx-auto mb-2 opacity-40" />
-          NENHUM CONTRATO ATIVO NA REDE
+          NENHUM TRAMPO ATIVO NA REDE
         </div>
       )}
     </div>

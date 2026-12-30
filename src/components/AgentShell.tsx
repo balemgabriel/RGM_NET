@@ -37,7 +37,7 @@ const NetnavModule = dynamic(
 
 const TABS: { id: TabId; code: string; label: string; icon: typeof MapIcon }[] = [
   { id: "NETNAV", code: "01:MAP", label: "NETNAV", icon: MapIcon },
-  { id: "GIGS", code: "02:GIG", label: "GIGS", icon: Briefcase },
+  { id: "GIGS", code: "02:JOB", label: "TRAMPOS", icon: Briefcase },
   { id: "FICHA", code: "03:CHR", label: "FICHA", icon: UserRound },
   { id: "CODEX", code: "04:COD", label: "CODEX", icon: BookOpen },
 ];
@@ -93,92 +93,83 @@ export function AgentShell() {
   };
 
   return (
-    <div className="hud-grid-bg relative z-10 mx-auto flex h-[100dvh] w-full max-w-[540px] flex-col overflow-hidden border-x border-[var(--cp-line)]">
-      {/* TOP BAR — Telemetria do Agent OS */}
-      <header className="relative z-20 border-b border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)]">
-        <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <div className="flex items-center gap-2">
-            <span className="hud-label text-lg leading-none tracking-[0.14em] text-[var(--cp-red)]">
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[var(--cp-bg)]">
+      {/* MAPA EM TELA CHEIA — sempre montado no fundo */}
+      <div className="absolute inset-0 z-0">
+        <NetnavModule />
+      </div>
+
+      {/* TOPO FLUTUANTE: relógio, Eddies, Canal e GM_OVERRIDE */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 space-y-1.5 px-2 pt-2">
+        <div className="pointer-events-auto flex items-center justify-between gap-2 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] px-2.5 py-1.5 backdrop-blur-md">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="hud-label hidden text-base leading-none tracking-[0.14em] text-[var(--cp-red)] sm:inline">
               RGM<span className="text-[var(--cp-yellow)]">_</span>NET
             </span>
-            <span className="hud-tag border-[var(--cp-cyan)]/50 text-[var(--cp-cyan)]">
-              AGENT OS
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCanalOpen(true)}
-            className={`hud-label flex items-center gap-1 border px-2 py-1 text-[11px] ${
-              session
-                ? "border-[var(--cp-red)] text-[var(--cp-red)]"
-                : "border-[var(--cp-cyan)]/60 text-[var(--cp-cyan)]"
-            }`}
-            aria-label="Abrir Canal da sessão"
-          >
-            <Radio size={12} />
-            {session ? session.code : "CANAL"}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              gmMode ? lockGm() : (setPinModal(true), setPinError(false))
-            }
-            className={`hud-label flex items-center gap-1 border px-2 py-1 text-[11px] ${
-              gmMode
-                ? "border-[var(--cp-red)] bg-[var(--cp-red)] text-[#050608]"
-                : "border-[var(--cp-yellow)]/60 text-[var(--cp-yellow)]"
-            }`}
-          >
-            {gmMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
-            {gmMode ? "GM: ON" : "GM_OVERRIDE"}
-          </button>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--cp-line)]/70 px-3 py-1.5 text-xs">
-          <div className="flex items-center gap-2">
-            <label className="hud-label text-[10px] text-[var(--cp-dim)]" htmlFor="game-clock">
-              HORA
-            </label>
-            <input
-              id="game-clock"
-              value={state.gameTime}
-              onChange={(e) => setGameTime(e.target.value)}
-              maxLength={5}
-              className="hud-input num w-14 py-0 text-sm font-bold text-[var(--cp-cyan)]"
-              aria-label="Relógio in-game editável"
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="hud-label text-[10px] text-[var(--cp-dim)]">€$</span>
-            {gmMode ? (
+            <div className="flex items-center gap-1.5">
+              <label className="hud-label text-[10px] text-[var(--cp-dim)]" htmlFor="game-clock">
+                HORA
+              </label>
               <input
-                type="number"
-                value={state.eddies}
-                onChange={(e) => setEddies(Number(e.target.value) || 0)}
-                className="hud-input num w-20 py-0 text-right text-sm font-bold text-[var(--cp-red)]"
-                aria-label="Saldo em Eddies"
+                id="game-clock"
+                value={state.gameTime}
+                onChange={(e) => setGameTime(e.target.value)}
+                maxLength={5}
+                className="hud-input num w-14 px-1 py-0 text-sm font-bold text-[var(--cp-cyan)]"
+                aria-label="Relógio in-game editável"
               />
-            ) : (
-              <GlitchText
-                value={state.eddies.toLocaleString("pt-BR")}
-                className="text-sm font-bold text-[var(--cp-red)]"
-              />
-            )}
+            </div>
+            <div className="hidden items-center gap-1 min-[390px]:flex">
+              <span className="hud-label text-[10px] text-[var(--cp-dim)]">€$</span>
+              {gmMode ? (
+                <input
+                  type="number"
+                  value={state.eddies}
+                  onChange={(e) => setEddies(Number(e.target.value) || 0)}
+                  className="hud-input num w-20 px-1 py-0 text-right text-sm font-bold text-[var(--cp-red)]"
+                  aria-label="Saldo em Eddies"
+                />
+              ) : (
+                <GlitchText
+                  value={state.eddies.toLocaleString("pt-BR")}
+                  className="text-sm font-bold text-[var(--cp-red)]"
+                />
+              )}
+            </div>
           </div>
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[var(--cp-line)]/50 px-3 py-1 text-[10px] hud-label text-[var(--cp-dim)]">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-1.5 w-1.5 bg-[var(--cp-cyan)] shadow-[0_0_6px_var(--cp-cyan)]" />
-            NET: ONLINE // POA-METRO
-          </span>
-          <span className="num">SYS//RGM-051 · CRC: OK</span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCanalOpen(true)}
+              className={`hud-label flex items-center gap-1 border px-2 py-1 text-[11px] ${
+                session
+                  ? "border-[var(--cp-red)] text-[var(--cp-red)]"
+                  : "border-[var(--cp-cyan)]/60 text-[var(--cp-cyan)]"
+              }`}
+              aria-label="Abrir Canal da sessão"
+            >
+              <Radio size={12} />
+              {session ? session.code : "CANAL"}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                gmMode ? lockGm() : (setPinModal(true), setPinError(false))
+              }
+              className={`hud-label flex items-center gap-1 border px-2 py-1 text-[11px] ${
+                gmMode
+                  ? "border-[var(--cp-red)] bg-[var(--cp-red)] text-[#050608]"
+                  : "border-[var(--cp-yellow)]/60 text-[var(--cp-yellow)]"
+              }`}
+            >
+              {gmMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
+              {gmMode ? "GM: ON" : "GM_OVERRIDE"}
+            </button>
+          </div>
         </div>
 
         {gmMode && (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--cp-red)]/50 bg-[rgba(255,0,60,0.08)] px-3 py-1.5">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 border border-[var(--cp-red)]/50 bg-[rgba(8,9,13,0.94)] px-2.5 py-1.5 backdrop-blur-md">
             <span className="hud-label mr-auto text-[10px] text-[var(--cp-red)]">
               // MODO MESTRE
             </span>
@@ -194,7 +185,7 @@ export function AgentShell() {
               className="hud-label flex items-center gap-1 border border-[var(--cp-line)] px-1.5 py-0.5 text-[10px] hover:border-[var(--cp-cyan)]"
               onClick={() => exportJson("rgm_net_gigs.json", state.gigs)}
             >
-              <Download size={11} /> GIGS
+              <Download size={11} /> TRAMPOS
             </button>
             <button
               type="button"
@@ -233,40 +224,50 @@ export function AgentShell() {
         )}
       </header>
 
-      {/* VIEWPORT PRINCIPAL */}
-      <main className="relative min-h-0 flex-1 overflow-y-auto" key={tab}>
-        {tab === "NETNAV" && <NetnavModule />}
-        {tab === "GIGS" && <GigsModule />}
-        {tab === "FICHA" && <FichaModule />}
-        {tab === "CODEX" && <CodexModule />}
-      </main>
+      {/* MÓDULOS SOBRE O MAPA (TRAMPOS / FICHA / CODEX) */}
+      {tab !== "NETNAV" && (
+        <main
+          key={tab}
+          className={`absolute inset-x-0 z-20 overflow-y-auto px-2 py-2 sm:px-4 ${
+            gmMode ? "top-[102px]" : "top-[62px]"
+          } bottom-[70px]`}
+        >
+          <div className="mx-auto w-full max-w-2xl border border-[var(--cp-line)] bg-[rgba(8,9,13,0.9)] shadow-[0_0_30px_rgba(0,0,0,0.55)] backdrop-blur-md">
+            {tab === "GIGS" && <GigsModule />}
+            {tab === "FICHA" && <FichaModule />}
+            {tab === "CODEX" && <CodexModule />}
+          </div>
+        </main>
+      )}
 
-      {/* BOTTOM DOCK */}
+      {/* NAVEGAÇÃO INFERIOR FLUTUANTE */}
       <nav
-        className="relative z-20 grid grid-cols-4 border-t border-[var(--cp-line)] bg-[rgba(8,9,13,0.96)]"
+        className="absolute inset-x-0 bottom-0 z-30 border-t border-[var(--cp-line)] bg-[rgba(8,9,13,0.96)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
         aria-label="Navegação principal"
       >
-        {TABS.map(({ id, code, label, icon: Icon }) => {
-          const active = tab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`relative flex flex-col items-center gap-0.5 py-2 transition-colors ${
-                active ? "text-[var(--cp-red)]" : "text-[var(--cp-dim)] hover:text-white"
-              }`}
-              aria-current={active ? "page" : undefined}
-            >
-              {active && (
-                <span className="absolute inset-x-2 top-0 h-[3px] bg-[var(--cp-red)] shadow-[0_0_8px_var(--cp-red)]" />
-              )}
-              <Icon size={18} strokeWidth={active ? 2.4 : 1.7} />
-              <span className="hud-label text-[11px]">{label}</span>
-              <span className="num text-[9px] tracking-wider opacity-70">{code}</span>
-            </button>
-          );
-        })}
+        <div className="mx-auto grid w-full max-w-2xl grid-cols-4">
+          {TABS.map(({ id, code, label, icon: Icon }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`relative flex flex-col items-center gap-0.5 py-2 transition-colors ${
+                  active ? "text-[var(--cp-red)]" : "text-[var(--cp-dim)] hover:text-white"
+                }`}
+                aria-current={active ? "page" : undefined}
+              >
+                {active && (
+                  <span className="absolute inset-x-2 top-0 h-[3px] bg-[var(--cp-red)] shadow-[0_0_8px_var(--cp-red)]" />
+                )}
+                <Icon size={18} strokeWidth={active ? 2.4 : 1.7} />
+                <span className="hud-label text-[11px]">{label}</span>
+                <span className="num text-[9px] tracking-wider opacity-70">{code}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* MODAL DE PIN DO MODO MESTRE */}

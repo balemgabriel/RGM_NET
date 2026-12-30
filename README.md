@@ -26,10 +26,15 @@ npm run start
 - Sem variáveis de ambiente obrigatórias; mapa vetorial (OpenFreeMap/OpenMapTiles), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API.
 - O estilo é definido localmente em `src/modules/Netnav.tsx` (`RED_MAP_STYLE`) e carregado como blob URL, sem depender do estilo remoto do provedor.
 
+## Layout
+- O mapa ocupa a tela inteira e permanece montado no fundo (estado de câmera/zoom preservado ao alternar módulos).
+- Topo flutuante: relógio in-game, Eddies, `CANAL` e `GM_OVERRIDE` à direita.
+- Rodapé flutuante: botões `NETNAV`, `TRAMPOS`, `FICHA` e `CODEX`; os demais módulos abrem como painéis translúcidos sobre o mapa.
+
 ## Módulos
 - `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa vetorial nativo (nítido em qualquer zoom) restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba), com estilo próprio em tons de vermelho: água escura, construções em vinho, malha viária hierárquica vermelha, rótulos de bairro e de vias (sem POIs/ícones do provedor), camada opcional de territórios, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.
 - `CANAL`: sessão narrada pelo host via código de 6 caracteres, entrada de jogadores pelo código, missões de mapa / gigs para outros agentes / gigs próprios — apenas flavor e posicionamento, sem rolagem de dados.
-- `GIGS`: contratos com status, ameaça, Eddies, coordenadas de destino (lng, lat) e integração "LOCALIZAR NO NETNAV".
+- `TRAMPOS` (antigo `GIGS`): contratos com status, ameaça, Eddies, coordenadas de destino (lng, lat) e integração "LOCALIZAR NO NETNAV".
 - `FICHA`: ficha configurável (`systemSchema`), recursos segmentados, atributos/perícias, rolador d10, cibernéticos e inventário.
 - `CODEX`: facções e lore com filtro.
 
