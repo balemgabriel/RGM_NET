@@ -294,7 +294,7 @@ select.hud-input option {
   }
 }
 
-/* Leaflet HUD skin + estilização vermelha dos tiles (CARTO dark sem rótulos) */
+/* Leaflet HUD skin + estilização vermelha dos tiles (Esri Dark Gray Base, sem rótulos) */
 .netnav-map.leaflet-container {
   background: #08090d;
   font-family: var(--font-body);
@@ -302,8 +302,8 @@ select.hud-input option {
 }
 
 .netnav-map .leaflet-tile-pane {
-  filter: grayscale(1) contrast(1.25) brightness(0.95) sepia(1)
-    hue-rotate(-55deg) saturate(9) brightness(1.1);
+  filter: grayscale(1) brightness(1.35) contrast(5) sepia(1)
+    hue-rotate(-52deg) saturate(8);
 }
 
 .netnav-map.cursor-crosshair,

@@ -4,7 +4,7 @@ Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropol
 
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-- Leaflet + tiles raster CARTO Dark (sem rótulos/POIs) estilizados em tons de vermelho via CSS, com máscara de range em GeoJSON (sem WebGL/worker) + OSRM (rotas) + Nominatim (busca restrita ao RS)
+- Leaflet + tiles raster Esri World Dark Gray Base (sem rótulos/POIs, sem API key) estilizados em tons de vermelho via CSS, com máscara de range em GeoJSON (sem WebGL/worker) + OSRM (rotas) + Nominatim (busca restrita ao RS)
 - Persistência do estado em `localStorage` com exportação/importação de JSON
 - Sessões do Canal em `localStorage` + identidade por aba em `sessionStorage` + sincronização via `BroadcastChannel`
 - Tipografia: **Rajdhani Bold (700)** para títulos e **Rajdhani Regular (400)** para corpo (arquivos em `public/fonts/`)
@@ -22,7 +22,7 @@ O projeto é detectado automaticamente pela Vercel como Next.js (`vercel.json` i
 npm run build
 npm run start
 ```
-- Sem variáveis de ambiente obrigatórias; mapa (CARTO/OSM), rotas (OSRM) e busca (Nominatim) usam serviços públicos.
+- Sem variáveis de ambiente obrigatórias; mapa (Esri), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API.
 - Os tiles raster carregam como imagens comuns, sem WebGL ou worker, garantindo o mapa aberto imediatamente ao entrar no `NETNAV`.
 
 ## Módulos

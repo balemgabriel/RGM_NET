@@ -30,9 +30,9 @@ import type { CanalMission } from "@/types/session";
 
 const CENTER: [number, number] = [-51.2177, -30.0346];
 const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png";
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
 const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, DeLorme, NAVTEQ';
 
 /** Converte [lng, lat] para o formato [lat, lng] do Leaflet. */
 function toLatLng(coords: LngLat): [number, number] {
@@ -209,9 +209,8 @@ export function NetnavModule() {
     }
 
     L.tileLayer(TILE_URL, {
-      subdomains: "abcd",
-      maxZoom: 19,
-      detectRetina: true,
+      maxNativeZoom: 16,
+      maxZoom: 18,
       keepBuffer: 3,
       crossOrigin: true,
       className: "netnav-tiles",

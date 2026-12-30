@@ -58,7 +58,7 @@ Arquivo de dados: `src/data/metro-range.ts`.
 - **Missões do Canal:** coordenadas de missões do tipo `mapa` só são aceitas dentro do range.
 
 ## 3. Inicialização do mapa
-- O `NETNAV` usa **Leaflet** com tiles raster `CARTO Dark (no labels)` — sem WebGL e sem worker — carregando ruas e construções como imagens comuns.
+- O `NETNAV` usa **Leaflet** com tiles raster `Esri World Dark Gray Base` (sem rótulos, sem API key) — sem WebGL e sem worker — carregando ruas e construções como imagens comuns.
 - A estilização vermelha é aplicada por filtro CSS na `.leaflet-tile-pane` (`grayscale` + `sepia` + `hue-rotate` + `saturate`).
 - A máscara de range e os contornos das 5 cidades são camadas GeoJSON do Leaflet (pane `rangePane`), acima dos tiles e abaixo de territórios, rotas, rascunho e marcadores.
 - `maxBounds` + `maxBoundsViscosity: 1.0` limitam a navegação à Região Metropolitana; `ResizeObserver`, `invalidateSize()` e `visibilitychange` mantêm o tamanho sincronizado.
