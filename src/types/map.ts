@@ -1,7 +1,6 @@
-export interface TerritoryGeometry {
-  type: "Polygon";
-  coordinates: number[][][];
-}
+export type TerritoryGeometry =
+  | { type: "Polygon"; coordinates: number[][][] }
+  | { type: "MultiPolygon"; coordinates: number[][][][] };
 
 export interface Territory {
   id: string;

@@ -15,10 +15,17 @@ function pointInRing(point: LngLat, ring: number[][]): boolean {
   return inside;
 }
 
-export function pointInPolygon(point: LngLat, geometry: TerritoryGeometry): boolean {
-  const [outer, ...holes] = geometry.coordinates;
-  if (!pointInRing(point, outer)) return false;
+function pointInPolygonRings(point: LngLat, rings: number[][][]): boolean {
+  const [outer, ...holes] = rings;
+  if (!outer || !pointInRing(point, outer)) return false;
   return !holes.some((hole) => pointInRing(point, hole));
+}
+
+export function pointInPolygon(point: LngLat, geometry: TerritoryGeometry): boolean {
+  if (geometry.type === "MultiPolygon") {
+    return geometry.coordinates.some((rings) => pointInPolygonRings(point, rings));
+  }
+  return pointInPolygonRings(point, geometry.coordinates);
 }
 
 export function routeCrossesTerritories(

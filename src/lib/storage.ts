@@ -9,7 +9,23 @@ export function loadState(): AgentState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STATE;
     const parsed = JSON.parse(raw) as Partial<AgentState>;
-    if (!parsed || parsed.version !== INITIAL_STATE.version) return INITIAL_STATE;
+    if (!parsed || typeof parsed !== "object") return INITIAL_STATE;
+    if (parsed.version !== INITIAL_STATE.version) {
+      // Migração v1 -> v2: mantém o progresso do agente, mas troca os antigos
+      // territórios retangulares pela divisão oficial de bairros de Porto Alegre.
+      if (parsed.version === 1 && INITIAL_STATE.version === 2) {
+        return {
+          ...INITIAL_STATE,
+          ...parsed,
+          version: INITIAL_STATE.version,
+          territories: INITIAL_STATE.territories,
+          systemSchema: parsed.systemSchema ?? INITIAL_STATE.systemSchema,
+          factions: parsed.factions ?? INITIAL_STATE.factions,
+          lore: parsed.lore ?? INITIAL_STATE.lore,
+        };
+      }
+      return INITIAL_STATE;
+    }
     return {
       ...INITIAL_STATE,
       ...parsed,

@@ -1,7 +1,8 @@
 import type { AgentState } from "@/types/state";
+import { POA_BAIRRO_TERRITORIES } from "./bairro-territories";
 
 export const INITIAL_STATE: AgentState = {
-  version: 1,
+  version: 2,
   eddies: 2450,
   gameTime: "21:47",
   factions: [
@@ -61,72 +62,7 @@ export const INITIAL_STATE: AgentState = {
         "Moeda local aceita por fixers e ripperdocs. Transferências corporativas exigem autenticação de agente e deixam rastro no NETNAV.",
     },
   ],
-  territories: [
-    {
-      id: "terr-centro",
-      nome: "Centro Histórico",
-      faccao: "Conexão Guaíba",
-      corHex: "#00f0ff",
-      nivelPerigo: 2,
-      controlePercentual: 68,
-      descricao: "Nós de rede abertos, tráfego intenso e presença de patrulhas leves.",
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [-51.227, -30.029],
-            [-51.208, -30.029],
-            [-51.208, -30.040],
-            [-51.227, -30.040],
-            [-51.227, -30.029],
-          ],
-        ],
-      },
-    },
-    {
-      id: "terr-4distrito",
-      nome: "4º Distrito — Zona Industrial",
-      faccao: "Arasaka Porto Alegre",
-      corHex: "#fcee0a",
-      nivelPerigo: 5,
-      controlePercentual: 91,
-      descricao:
-        "Corredor corporativo de alta segurança. Acesso monitorado por drones.",
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [-51.204, -30.032],
-            [-51.176, -30.032],
-            [-51.176, -30.047],
-            [-51.204, -30.047],
-            [-51.204, -30.032],
-          ],
-        ],
-      },
-    },
-    {
-      id: "terr-cidade-baixa",
-      nome: "Cidade Baixa / Zona Sul",
-      faccao: "Milícia da Orla",
-      corHex: "#ff003c",
-      nivelPerigo: 3,
-      controlePercentual: 54,
-      descricao: "Bares, mercado informal e postos de controle da milícia.",
-      geometry: {
-        type: "Polygon",
-        coordinates: [
-          [
-            [-51.222, -30.041],
-            [-51.201, -30.041],
-            [-51.201, -30.055],
-            [-51.222, -30.055],
-            [-51.222, -30.041],
-          ],
-        ],
-      },
-    },
-  ],
+  territories: POA_BAIRRO_TERRITORIES,
   gigs: [
     {
       id: "gig-01",
