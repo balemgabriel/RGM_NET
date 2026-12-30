@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges">
+  <!-- Bayer 4x4 ordered dither em #ff003c: pixels de 3px com opacidade progressiva -->
+  <g fill="#ff003c">
+    <rect x="0" y="0" width="3" height="3" fill-opacity="0.03"/>
+    <rect x="3" y="0" width="3" height="3" fill-opacity="0.163"/>
+    <rect x="6" y="0" width="3" height="3" fill-opacity="0.063"/>
+    <rect x="9" y="0" width="3" height="3" fill-opacity="0.197"/>
+
+    <rect x="0" y="3" width="3" height="3" fill-opacity="0.23"/>
+    <rect x="3" y="3" width="3" height="3" fill-opacity="0.097"/>
+    <rect x="6" y="3" width="3" height="3" fill-opacity="0.263"/>
+    <rect x="9" y="3" width="3" height="3" fill-opacity="0.13"/>
+
+    <rect x="0" y="6" width="3" height="3" fill-opacity="0.08"/>
+    <rect x="3" y="6" width="3" height="3" fill-opacity="0.213"/>
+    <rect x="6" y="6" width="3" height="3" fill-opacity="0.047"/>
+    <rect x="9" y="6" width="3" height="3" fill-opacity="0.18"/>
+
+    <rect x="0" y="9" width="3" height="3" fill-opacity="0.28"/>
+    <rect x="3" y="9" width="3" height="3" fill-opacity="0.147"/>
+    <rect x="6" y="9" width="3" height="3" fill-opacity="0.247"/>
+    <rect x="9" y="9" width="3" height="3" fill-opacity="0.113"/>
+  </g>
+</svg>

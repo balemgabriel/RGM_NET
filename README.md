@@ -1,0 +1,50 @@
+# RGM_NET // Agent OS
+
+Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropolitana de Porto Alegre.
+
+## Stack
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
+- MapLibre GL JS (estilo base OpenFreeMap estilizado em tons de vermelho: ruas e contorno das casas) + OSRM (rotas) + Nominatim (busca restrita ao RS)
+- Persistência do estado em `localStorage` com exportação/importação de JSON
+- Sessões do Canal em `localStorage` + identidade por aba em `sessionStorage` + sincronização via `BroadcastChannel`
+- Tipografia: **Rajdhani Bold (700)** para títulos e **Rajdhani Regular (400)** para corpo (arquivos em `public/fonts/`)
+
+## Rodar localmente
+```bash
+npm install
+npm run dev
+```
+Acesse `http://localhost:3000`.
+
+## Produção / Vercel
+O projeto é detectado automaticamente pela Vercel como Next.js (`vercel.json` incluído):
+```bash
+npm run build
+npm run start
+```
+- Script `postinstall` copia o worker ESM do MapLibre para `public/maplibre-gl-worker.mjs`.
+- Sem variáveis de ambiente obrigatórias; mapa, rotas e busca usam serviços públicos.
+
+## Módulos
+- `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa base restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba) com ruas e formatos das casas em tons de vermelho (sem POIs), camada opcional de territórios, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.
+- `CANAL`: sessão narrada pelo host via código de 6 caracteres, entrada de jogadores pelo código, missões de mapa / gigs para outros agentes / gigs próprios — apenas flavor e posicionamento, sem rolagem de dados.
+- `GIGS`: contratos com status, ameaça, Eddies, coordenadas de destino (lng, lat) e integração "LOCALIZAR NO NETNAV".
+- `FICHA`: ficha configurável (`systemSchema`), recursos segmentados, atributos/perícias, rolador d10, cibernéticos e inventário.
+- `CODEX`: facções e lore com filtro.
+
+## Canal & Sessões
+- O host (`CANAL`) cria a sessão no botão `CANAL` do header e recebe um código de 6 caracteres.
+- Jogadores entram com o código e um nome de agente. Cada aba guarda sua própria identidade (`sessionStorage`), permitindo testar Canal e jogador em abas separadas do mesmo navegador.
+- Alterações de sessão e missões sincronizam entre abas via `BroadcastChannel` e evento `storage`.
+- A persistência é local ao dispositivo: para sincronizar entre dispositivos diferentes será necessário um backend (ex.: Supabase).
+
+## Range Geográfico
+O NETNAV opera apenas dentro dos limites de Porto Alegre, Viamão, Canoas, Alvorada e Guaíba:
+- Fora desses municípios, uma máscara escura oculta o mapa e o sinal é interrompido.
+- Rotas, busca de endereço, coordenadas de missões e cliques de posicionamento são validados contra os polígonos das 5 cidades.
+
+## Modo Mestre
+Botão `GM_OVERRIDE` no header → PIN padrão `2077`. Habilita edição de mapa, gigs, ficha, Eddies e exportação/importação de JSON. É independente da sessão do Canal.
+
+## Documentação
+Todos os documentos do projeto estão em `DOCS/`, com convenções em `DOCS/rgm_net.md` e detalhes de sessão/range em `DOCS/canal e range.md`.
