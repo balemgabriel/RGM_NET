@@ -47,6 +47,7 @@ npm run start
 ## Range Geográfico
 O NETNAV opera apenas dentro dos limites de Porto Alegre, Viamão, Canoas, Alvorada e Guaíba:
 - Fora desses municípios, uma máscara escura oculta o mapa e o sinal é interrompido. O Lago Guaíba entre Porto Alegre e Guaíba faz parte do corredor visível (sem vão vazio entre as cidades).
+- **Zoom progressivo:** abaixo de `11.5` aparecem apenas os contornos das 5 cidades; a partir de `11.5` surgem as divisões dos bairros, rótulos de bairro e o hover/edição GM.
 - Rotas, busca de endereço, coordenadas de missões e cliques de posicionamento são validados contra os polígonos das 5 cidades.
 
 ## Modo Mestre

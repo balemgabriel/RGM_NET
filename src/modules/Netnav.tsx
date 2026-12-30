@@ -36,6 +36,8 @@ import type { RouteInfo, TravelMode } from "@/types/map";
 import type { CanalMission } from "@/types/session";
 
 const CENTER: [number, number] = [-51.2177, -30.0346];
+/** Abaixo deste zoom, o mapa mostra apenas os contornos das cidades. */
+const BAIRRO_MIN_ZOOM = 11.5;
 const EMPTY_FC = { type: "FeatureCollection" as const, features: [] };
 const OPENFREEMAP_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
@@ -234,7 +236,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       type: "symbol",
       source: "openmaptiles",
       "source-layer": "place",
-      minzoom: 11,
+      minzoom: BAIRRO_MIN_ZOOM,
       filter: ["in", "class", "suburb", "quarter", "neighbourhood"],
       layout: {
         "text-field": ["get", "name"],
@@ -288,8 +290,8 @@ const RED_MAP_STYLE: StyleSpecification = {
       source: "metro-cities",
       paint: {
         "line-color": "#ff003c",
-        "line-opacity": 0.55,
-        "line-width": 1.5,
+        "line-opacity": 0.85,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 11, 2.2, 14, 1.6],
         "line-dasharray": [3, 2],
       },
     },
@@ -297,6 +299,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       id: "territories-fill",
       type: "fill",
       source: "territories",
+      minzoom: BAIRRO_MIN_ZOOM,
       layout: { visibility: "none" },
       // Invisível: serve apenas como área de hit-test (clique/hover), sem tingir o bairro.
       paint: { "fill-color": ["get", "corHex"], "fill-opacity": 0 },
@@ -305,6 +308,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       id: "territories-line",
       type: "line",
       source: "territories",
+      minzoom: BAIRRO_MIN_ZOOM,
       layout: { visibility: "none" },
       paint: {
         "line-color": ["get", "corHex"],
@@ -317,6 +321,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       id: "territories-hover-line",
       type: "line",
       source: "territories",
+      minzoom: BAIRRO_MIN_ZOOM,
       layout: { visibility: "none" },
       filter: ["==", ["get", "id"], ""],
       paint: {
@@ -549,6 +554,18 @@ export function NetnavModule() {
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
 
+    // Ao afastar o zoom, os bairros somem e ficam apenas os contornos das cidades.
+    const onZoom = () => {
+      if (map.getZoom() >= BAIRRO_MIN_ZOOM) return;
+      setTerritoryHover(null);
+      setGmSelectedTerritoryId(null);
+      setFactionMenuOpen(false);
+      if (map.getCanvas().style.cursor === "pointer") {
+        map.getCanvas().style.cursor = "";
+      }
+    };
+    map.on("zoom", onZoom);
+
     let ready = false;
 
     const setupMap = () => {
@@ -624,6 +641,7 @@ export function NetnavModule() {
       window.clearInterval(fallbackTimer);
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      map.off("zoom", onZoom);
       URL.revokeObjectURL(styleUrl);
       map.remove();
       mapRef.current = null;
