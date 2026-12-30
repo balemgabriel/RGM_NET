@@ -50,7 +50,7 @@ O NETNAV opera apenas dentro dos limites de Porto Alegre, Viamão, Canoas, Alvor
 - Rotas, busca de endereço, coordenadas de missões e cliques de posicionamento são validados contra os polígonos das 5 cidades.
 
 ## Modo Mestre
-Botão `GM_OVERRIDE` no header → PIN padrão `2077`. Habilita edição de mapa, gigs, ficha, Eddies e exportação/importação de JSON. É independente da sessão do Canal.
+Botão `GM_OVERRIDE` no header → PIN padrão `2077`. Habilita edição de mapa, gigs, ficha, Eddies e exportação/importação de JSON. É independente da sessão do Canal. No `NETNAV`, clicar em um bairro fixa o card lateral; clicar em `FACÇÃO · GM` abre a lista das facções disponíveis para trocar quem domina o bairro.
 
 ## Documentação
 Todos os documentos do projeto estão em `DOCS/`, com convenções em `DOCS/rgm_net.md` e detalhes de sessão/range em `DOCS/canal e range.md`.

@@ -4,6 +4,8 @@ import * as maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
 import {
   Building2,
+  Check,
+  ChevronDown,
   Crosshair,
   Flag,
   Layers,
@@ -461,10 +463,14 @@ export function NetnavModule() {
   const missionMarkersRef = useRef<maplibregl.Marker[]>([]);
   const clickModeRef = useRef<ClickMode>("none");
   const drawnPointsRef = useRef<LngLat[]>([]);
-  const clickHandlerRef = useRef<(coords: LngLat, mode: ClickMode) => void>(() => {});
+  const clickHandlerRef = useRef<
+    (coords: LngLat, mode: ClickMode, point: maplibregl.PointLike) => void
+  >(() => {});
 
   const [mapReady, setMapReady] = useState(false);
   const [showTerritories, setShowTerritories] = useState(true);
+  const [gmSelectedTerritoryId, setGmSelectedTerritoryId] = useState<string | null>(null);
+  const [factionMenuOpen, setFactionMenuOpen] = useState(false);
   const [routeOpen, setRouteOpen] = useState(false);
   const [routeMinimized, setRouteMinimized] = useState(false);
   const [origin, setOrigin] = useState<Waypoint | null>(null);
@@ -596,7 +602,8 @@ export function NetnavModule() {
     map.on("click", (event) => {
       clickHandlerRef.current(
         [event.lngLat.lng, event.lngLat.lat],
-        clickModeRef.current
+        clickModeRef.current,
+        event.point
       );
     });
 
@@ -848,7 +855,7 @@ export function NetnavModule() {
   };
 
   // Handler de clique sempre atualizado (evita closures obsoletas do MapLibre)
-  clickHandlerRef.current = (coords, mode) => {
+  clickHandlerRef.current = (coords, mode, point) => {
     if (mode !== "none" && !warnOutOfRange(coords)) return;
     if (missionCoordPick) {
       completeMissionCoordPick(coords);
@@ -869,8 +876,26 @@ export function NetnavModule() {
       selectAs(wp, mode === "pick-origin" ? "origin" : "destination");
       return;
     }
+    // Modo Mestre: clicar em um bairro fixa o card lateral para trocar a facção.
+    if (gmMode && mapRef.current) {
+      const hits = mapRef.current.queryRenderedFeatures(point, {
+        layers: ["territories-fill"],
+      });
+      const id = hits[0]?.properties?.id as string | undefined;
+      setFactionMenuOpen(false);
+      setGmSelectedTerritoryId(id ?? null);
+      if (id) return;
+    }
     setSelectedMission(null);
   };
+
+  // Sai do modo Mestre: fecha o card fixado e o seletor de facção.
+  useEffect(() => {
+    if (!gmMode) {
+      setGmSelectedTerritoryId(null);
+      setFactionMenuOpen(false);
+    }
+  }, [gmMode]);
 
   const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
@@ -919,11 +944,17 @@ export function NetnavModule() {
   const hoveredTerritory = hoveredTerritoryId
     ? state.territories.find((t) => t.id === hoveredTerritoryId) ?? null
     : null;
-  const hoveredFaction = hoveredTerritory
-    ? state.factions.find((f) => f.nome === hoveredTerritory.faccao) ?? null
+  const gmTerritory =
+    gmMode && gmSelectedTerritoryId
+      ? state.territories.find((t) => t.id === gmSelectedTerritoryId) ?? null
+      : null;
+  const activeTerritory = gmTerritory ?? hoveredTerritory;
+  const activeFaction = activeTerritory
+    ? state.factions.find((f) => f.nome === activeTerritory.faccao) ?? null
     : null;
-  const HoveredFactionIcon = factionIconFor(hoveredFaction);
-  const hoveredFactionColor = hoveredFaction?.corHex ?? hoveredTerritory?.corHex ?? "#ff003c";
+  const ActiveFactionIcon = factionIconFor(activeFaction);
+  const activeFactionColor = activeFaction?.corHex ?? activeTerritory?.corHex ?? "#ff003c";
+  const canEditFaction = Boolean(gmMode && gmTerritory);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[var(--cp-bg)]">
@@ -932,11 +963,13 @@ export function NetnavModule() {
         className={`netnav-map h-full w-full ${gmMode ? "netnav-gm-open" : ""}`}
       />
 
-      {/* CARD DE HOVER DO BAIRRO (canto direito) */}
-      {hoveredTerritory && (
+      {/* CARD DO BAIRRO (canto direito): hover comum; no Modo Mestre fica fixo e editável */}
+      {activeTerritory && (
         <div
-          className="pointer-events-none absolute right-2 top-1/2 z-20 flex min-h-36 w-40 -translate-y-1/2 flex-col justify-between border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] p-2.5 shadow-[0_0_18px_rgba(0,0,0,0.55)] backdrop-blur-md sm:right-3 sm:w-44"
-          style={{ borderLeftColor: hoveredFactionColor, borderLeftWidth: 2 }}
+          className={`absolute right-2 top-1/2 z-20 flex min-h-36 w-40 -translate-y-1/2 flex-col justify-between border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] p-2.5 shadow-[0_0_18px_rgba(0,0,0,0.55)] backdrop-blur-md sm:right-3 sm:w-44 ${
+            canEditFaction ? "pointer-events-auto" : "pointer-events-none"
+          }`}
+          style={{ borderLeftColor: activeFactionColor, borderLeftWidth: 2 }}
           aria-live="polite"
         >
           <div>
@@ -944,34 +977,104 @@ export function NetnavModule() {
               <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
                 BAIRRO
               </span>
-              {hoveredTerritory.cidade && (
+              {activeTerritory.cidade && (
                 <span className="hud-label truncate text-[9px] tracking-[0.12em] text-[var(--cp-dim)]">
-                  {hoveredTerritory.cidade}
+                  {activeTerritory.cidade}
                 </span>
               )}
             </div>
             <p className="hud-label mt-0.5 text-sm leading-tight text-white">
-              {hoveredTerritory.nome}
+              {activeTerritory.nome}
             </p>
           </div>
-          <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--cp-line)] pt-2">
-            <HoveredFactionIcon
-              size={16}
-              className="shrink-0"
-              style={{ color: hoveredFactionColor }}
-            />
-            <div className="min-w-0">
-              <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
-                FACÇÃO
-              </span>
-              <span
-                className="hud-label block truncate text-[11px] leading-tight"
-                style={{ color: hoveredFactionColor }}
+
+          {canEditFaction ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setFactionMenuOpen((v) => !v)}
+                aria-expanded={factionMenuOpen}
+                aria-label="Trocar facção dominante"
+                title="Trocar facção dominante"
+                className="mt-2 flex w-full items-center gap-1.5 border-t border-[var(--cp-line)] pt-2 text-left hover:border-[var(--cp-cyan)]"
               >
-                {hoveredTerritory.faccao}
-              </span>
+                <ActiveFactionIcon
+                  size={16}
+                  className="shrink-0"
+                  style={{ color: activeFactionColor }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
+                    FACÇÃO · GM
+                  </span>
+                  <span
+                    className="hud-label block truncate text-[11px] leading-tight"
+                    style={{ color: activeFactionColor }}
+                  >
+                    {activeTerritory.faccao}
+                  </span>
+                </span>
+                <ChevronDown
+                  size={13}
+                  className={`shrink-0 text-[var(--cp-dim)] transition-transform ${
+                    factionMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {factionMenuOpen && (
+                <div className="mt-1.5 space-y-1 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.96)] p-1">
+                  {state.factions.map((faction) => {
+                    const Icon = factionIconFor(faction);
+                    const current = faction.nome === activeTerritory.faccao;
+                    return (
+                      <button
+                        key={faction.id}
+                        type="button"
+                        onClick={() => {
+                          saveTerritory({
+                            ...activeTerritory,
+                            faccao: faction.nome,
+                            corHex: faction.corHex,
+                          });
+                          setFactionMenuOpen(false);
+                        }}
+                        className={`hud-label flex w-full items-center gap-1.5 border px-1.5 py-1 text-left text-[10px] ${
+                          current
+                            ? "border-[var(--cp-cyan)]"
+                            : "border-transparent hover:border-[var(--cp-line)]"
+                        }`}
+                        style={{ color: faction.corHex }}
+                      >
+                        <Icon size={12} className="shrink-0" />
+                        <span className="truncate">{faction.nome}</span>
+                        {current && <Check size={11} className="ml-auto shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--cp-line)] pt-2">
+              <ActiveFactionIcon
+                size={16}
+                className="shrink-0"
+                style={{ color: activeFactionColor }}
+              />
+              <div className="min-w-0">
+                <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
+                  FACÇÃO
+                </span>
+                <span
+                  className="hud-label block truncate text-[11px] leading-tight"
+                  style={{ color: activeFactionColor }}
+                >
+                  {activeTerritory.faccao}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 
