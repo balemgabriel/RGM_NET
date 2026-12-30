@@ -72,6 +72,14 @@ const GEAR_TABS: { id: "all" | CprGearCategory; label: string }[] = [
   { id: "fashion", label: "MODA" },
 ];
 
+const GEAR_CATEGORY_LABEL: Record<CprGearCategory, string> = {
+  weapon: "ARMA",
+  armor: "ARMADURA",
+  gear: "EQUIPAMENTO",
+  cyberware: "CIBERNÉTICA",
+  fashion: "MODA",
+};
+
 type Purchases = Record<string, number>;
 
 function d10(): number {
@@ -102,6 +110,24 @@ function computeBudgets(purchases: Purchases) {
   const generalUsed = general + Math.max(0, fashionRaw - CPR_CHARGEN.cashFashionOnly);
   const generalRemaining = CPR_CHARGEN.cashAnyItems - generalUsed;
   return { generalUsed, generalRemaining, fashionUsed, fashionRemaining, fashionRaw };
+}
+
+/** Streetrat/Edgerunner: os €$ 500 extras compram qualquer item da loja; sobra fica. */
+function computeExtraBudgets(purchases: Purchases) {
+  let general = 0;
+  for (const [id, qty] of Object.entries(purchases)) {
+    if (qty <= 0) continue;
+    const item = CPR_GEAR.find((g) => g.id === id);
+    if (!item) continue;
+    general += item.preco * qty;
+  }
+  return {
+    generalUsed: general,
+    generalRemaining: 500 - general,
+    fashionUsed: 0,
+    fashionRemaining: 0,
+    fashionRaw: 0,
+  };
 }
 
 function buildPurchasesOutput(purchases: Purchases): {
@@ -270,16 +296,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
   );
   const remainingSkills = CPR_CHARGEN.skillPoints - spentSkills;
   const budgets = useMemo(
-    () =>
-      method === "complete"
-        ? computeBudgets(purchases)
-        : {
-            generalUsed: 0,
-            generalRemaining: 500,
-            fashionUsed: 0,
-            fashionRemaining: 0,
-            fashionRaw: 0,
-          },
+    () => (method === "complete" ? computeBudgets(purchases) : computeExtraBudgets(purchases)),
     [method, purchases]
   );
   const purchaseOutput = useMemo(() => buildPurchasesOutput(purchases), [purchases]);
@@ -287,7 +304,16 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
     () => buildKitOutput(roleId, kitChoices, role.nome),
     [roleId, kitChoices, role.nome]
   );
-  const purchasedOutput = method === "complete" ? purchaseOutput : kitOutput;
+  const purchasedOutput = useMemo(
+    () =>
+      method === "complete"
+        ? purchaseOutput
+        : {
+            cyberware: [...kitOutput.cyberware, ...purchaseOutput.cyberware],
+            inventory: [...kitOutput.inventory, ...purchaseOutput.inventory],
+          },
+    [method, purchaseOutput, kitOutput]
+  );
   const derived = useMemo(
     () =>
       computeDerivedStats({
@@ -341,8 +367,12 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
       errors.push(`Defina a especialização de ${skill.label}.`);
     }
   }
-  if (method === "complete" && budgets.generalRemaining < 0) {
-    errors.push("Orçamento geral de equipamentos excedido.");
+  if (budgets.generalRemaining < 0) {
+    errors.push(
+      method === "complete"
+        ? "Orçamento geral de equipamentos excedido."
+        : "Você gastou mais que os €$ 500 extras do kit."
+    );
   }
   if (derived.currentHumanity < 0) {
     errors.push("Humanidade abaixo de zero (cyberpsychose): remova cibernética antes de finalizar.");
@@ -455,7 +485,9 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
     const next: Purchases = { ...purchases };
     if (nextQty === 0) delete next[item.id];
     else next[item.id] = nextQty;
-    if (computeBudgets(next).generalRemaining < 0) return;
+    const nextBudgets =
+      method === "complete" ? computeBudgets(next) : computeExtraBudgets(next);
+    if (nextBudgets.generalRemaining < 0) return;
     setPurchases(next);
   };
 
@@ -1105,271 +1137,98 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
               </div>
             )}
 
-            {/* PASSO 4 — EQUIPAMENTO */}
+            {/* PASSO 4 — EQUIPAMENTO & LOJA */}
             {step === 4 && (
               <div className="space-y-3">
-                {method === "complete" ? (
-                  <>
-                <div className="grid grid-cols-1 gap-2 border border-[var(--cp-line)] p-2.5 sm:grid-cols-2">
-                  <div>
-                    <span className="hud-label text-[10px] text-[var(--cp-dim)]">
-                      ORÇAMENTO GERAL (QUALQUER ITEM; SOBRA FICA)
-                    </span>
-                    <span
-                      className={`num text-xl font-bold ${
-                        budgets.generalRemaining < 0 ? "text-[var(--cp-yellow)]" : "text-[var(--cp-cyan)]"
-                      }`}
-                    >
-                      {formatEb(budgets.generalRemaining)}
-                    </span>
-                    <span className="block text-[10px] text-[var(--cp-dim)]">
-                      gasto {formatEb(budgets.generalUsed)} de {formatEb(CPR_CHARGEN.cashAnyItems)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="hud-label text-[10px] text-[var(--cp-dim)]">
-                      MODA / FASHIONWARE (SOBRA NÃO É DEVOLVIDA)
-                    </span>
-                    <span className="num text-xl font-bold text-[var(--cp-yellow)]">
-                      {formatEb(budgets.fashionRemaining)}
-                    </span>
-                    <span className="block text-[10px] text-[var(--cp-dim)]">
-                      usado {formatEb(budgets.fashionUsed)} de {formatEb(CPR_CHARGEN.cashFashionOnly)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {GEAR_TABS.map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      className={`hud-tag text-[10px] ${
-                        gearTab === tab.id
-                          ? "border-[var(--cp-red)] text-[var(--cp-red)]"
-                          : "text-[var(--cp-dim)]"
-                      }`}
-                      onClick={() => setGearTab(tab.id)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                  <input
-                    className="hud-input min-w-[140px] flex-1 text-xs"
-                    placeholder="// BUSCAR ITEM..."
-                    value={gearQuery}
-                    onChange={(e) => setGearQuery(e.target.value)}
-                  />
-                </div>
-
-                <div className="grid max-h-[46vh] grid-cols-1 gap-1.5 overflow-y-auto border border-[var(--cp-line)] p-2 sm:grid-cols-2">
-                  {filteredGear.map((item) => {
-                    const qty = purchases[item.id] ?? 0;
-                    const next = computeBudgets({ ...purchases, [item.id]: qty + 1 });
-                    const canAdd = next.generalRemaining >= 0;
-                    return (
-                      <div
-                        key={item.id}
-                        className={`border p-2 ${
-                          qty > 0 ? "border-[var(--cp-cyan)]/60 bg-[rgba(0,240,255,0.05)]" : "border-[var(--cp-line)]/70"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="hud-label block text-xs text-white">{item.nome}</span>
-                            <span className="block text-[10px] text-[var(--cp-dim)]">
-                              {item.descricao}
-                            </span>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <span className="num text-xs font-bold text-[var(--cp-yellow)]">
-                              {formatEb(item.preco)}
-                            </span>
-                            {qty > 0 && (
-                              <button
-                                type="button"
-                                className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)]"
-                                onClick={() => changePurchase(item, -1)}
-                                aria-label={`Remover um ${item.nome}`}
-                              >
-                                <Minus size={11} />
-                              </button>
-                            )}
-                            {qty > 0 && (
-                              <span className="num text-xs text-[var(--cp-cyan)]">{qty}</span>
-                            )}
-                            <button
-                              type="button"
-                              className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
-                              disabled={!canAdd}
-                              onClick={() => changePurchase(item, 1)}
-                              aria-label={`Adicionar ${item.nome}`}
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <div className="border border-[var(--cp-line)] p-2.5 text-xs">
-                    <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                      CARRINHO ({cartIds.length} ITENS)
-                    </span>
-                    {cartIds.length === 0 && (
-                      <p className="mt-1 text-[var(--cp-dim)]">Nenhum item comprado ainda.</p>
-                    )}
-                    {cartIds.map((id) => {
-                      const item = CPR_GEAR.find((g) => g.id === id);
-                      if (!item) return null;
-                      const qty = purchases[id] ?? 0;
-                      return (
-                        <div key={id} className="flex items-center justify-between gap-2 border-b border-[var(--cp-line)]/40 py-1">
-                          <span className="truncate">
-                            {item.nome} ×{qty}
-                          </span>
-                          <span className="num shrink-0 text-[var(--cp-yellow)]">
-                            {formatEb(item.preco * qty)}
-                          </span>
-                          <button
-                            type="button"
-                            className="text-[var(--cp-yellow)]"
-                            onClick={() => {
-                              const next = { ...purchases };
-                              delete next[id];
-                              setPurchases(next);
-                            }}
-                            aria-label={`Remover ${item.nome}`}
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="border border-[var(--cp-line)] p-2.5 text-xs">
-                    <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                      IMPACTO DERIVADO
-                    </span>
-                    <div className="mt-1 space-y-0.5">
-                      <p>
-                        Humanidade:{" "}
-                        <b className="num text-white">
-                          {derived.currentHumanity}/{derived.maxHumanity}
-                        </b>{" "}
-                        <span className="text-[var(--cp-dim)]">
-                          (HL {derived.humanityLoss} · EMP efetivo {derived.effectiveEmp})
-                        </span>
-                      </p>
-                      <p>
-                        Armadura:{" "}
-                        <b className="num text-white">
-                          SP {derived.bodySp} corpo / {derived.headSp} cabeça
-                        </b>{" "}
-                        <span className="text-[var(--cp-dim)]">
-                          {derived.armorPenalty
-                            ? `· penalidade -${derived.armorPenalty} REF/DEX/MOVE`
-                            : "· sem penalidade"}
-                        </span>
-                      </p>
-                      <p>
-                        Cibernética instalada: <b className="num text-white">{purchasedOutput.cyberware.length}</b>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                  </>
-                ) : (
+                {method !== "complete" && roleKit && (
                   <div className="space-y-3">
                     <div className="border border-[var(--cp-cyan)]/50 bg-[rgba(0,240,255,0.06)] p-2.5 text-xs">
                       <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
                         KIT FIXO DO PAPEL · {methodInfo.nome.toUpperCase()} · {role.nome.toUpperCase()}
                       </span>
                       <p className="mt-1 text-[var(--cp-text)]/90">
-                        Você recebe armas, armadura, roupa, equipamentos e cibernética do kit do
-                        papel + <b className="num text-[var(--cp-yellow)]">€$ 500</b> para gastar
-                        depois ou guardar. Escolhas &quot;ou&quot; são exclusivas — selecione uma
-                        opção em cada grupo.
+                        Você recebe o kit fixo do papel (armas, armadura, roupa, equipamentos e
+                        cibernética) + <b className="num text-[var(--cp-yellow)]">€$ 500</b> para
+                        gastar na loja abaixo ou guardar. Escolhas &quot;ou&quot; são exclusivas.
                       </p>
                     </div>
 
-                    <div className="border border-[var(--cp-line)] p-2.5">
-                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                        CIBERNÉTICA INICIAL
-                      </span>
-                      <div className="mt-1 space-y-1.5 text-xs">
-                        {(roleKit?.cyberware ?? []).map((group) => {
-                          const key = `${roleId}:cw:${group.id}`;
-                          const choice = kitChoices[key] ?? 0;
-                          if (group.options.length === 1) {
-                            const opt = group.options[0];
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="border border-[var(--cp-line)] p-2.5">
+                        <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                          CIBERNÉTICA DO KIT
+                        </span>
+                        <div className="mt-1 space-y-1.5 text-xs">
+                          {roleKit.cyberware.map((group) => {
+                            const key = `${roleId}:cw:${group.id}`;
+                            const choice = kitChoices[key] ?? 0;
+                            if (group.options.length === 1) {
+                              const opt = group.options[0];
+                              return (
+                                <p key={group.id} className="text-[var(--cp-text)]/90">
+                                  {opt.nome}{" "}
+                                  <span className="text-[var(--cp-dim)]">
+                                    ({opt.slot} · HL {opt.hl})
+                                  </span>
+                                </p>
+                              );
+                            }
                             return (
-                              <p key={group.id} className="text-[var(--cp-text)]/90">
-                                {opt.nome}{" "}
-                                <span className="text-[var(--cp-dim)]">
-                                  ({opt.slot} · HL {opt.hl})
-                                </span>
-                              </p>
+                              <select
+                                key={group.id}
+                                className="hud-input w-full py-1 text-xs"
+                                value={choice}
+                                onChange={(e) => setKitChoice(key, Number(e.target.value))}
+                              >
+                                {group.options.map((opt, i) => (
+                                  <option key={i} value={i}>
+                                    {opt.nome} ({opt.slot} · HL {opt.hl})
+                                  </option>
+                                ))}
+                              </select>
                             );
-                          }
-                          return (
-                            <select
-                              key={group.id}
-                              className="hud-input w-full py-1 text-xs"
-                              value={choice}
-                              onChange={(e) => setKitChoice(key, Number(e.target.value))}
-                            >
-                              {group.options.map((opt, i) => (
-                                <option key={i} value={i}>
-                                  {opt.nome} ({opt.slot} · HL {opt.hl})
-                                </option>
-                              ))}
-                            </select>
-                          );
-                        })}
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="border border-[var(--cp-line)] p-2.5">
+                        <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                          ARMAS & ARMADURA DO KIT
+                        </span>
+                        <div className="mt-1 space-y-1.5 text-xs">
+                          {roleKit.weaponsArmor.map((group) => {
+                            const key = `${roleId}:wa:${group.id}`;
+                            const choice = kitChoices[key] ?? 0;
+                            if (group.options.length === 1) {
+                              return (
+                                <p key={group.id} className="text-[var(--cp-text)]/90">
+                                  {group.options[0]}
+                                </p>
+                              );
+                            }
+                            return (
+                              <select
+                                key={group.id}
+                                className="hud-input w-full py-1 text-xs"
+                                value={choice}
+                                onChange={(e) => setKitChoice(key, Number(e.target.value))}
+                              >
+                                {group.options.map((opt, i) => (
+                                  <option key={i} value={i}>{opt}</option>
+                                ))}
+                              </select>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
 
                     <div className="border border-[var(--cp-line)] p-2.5">
                       <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                        ARMAS & ARMADURA
+                        ROUPA & EQUIPAMENTO DO KIT
                       </span>
-                      <div className="mt-1 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
-                        {(roleKit?.weaponsArmor ?? []).map((group) => {
-                          const key = `${roleId}:wa:${group.id}`;
-                          const choice = kitChoices[key] ?? 0;
-                          if (group.options.length === 1) {
-                            return (
-                              <p key={group.id} className="text-[var(--cp-text)]/90">
-                                {group.options[0]}
-                              </p>
-                            );
-                          }
-                          return (
-                            <select
-                              key={group.id}
-                              className="hud-input py-1 text-xs"
-                              value={choice}
-                              onChange={(e) => setKitChoice(key, Number(e.target.value))}
-                            >
-                              {group.options.map((opt, i) => (
-                                <option key={i} value={i}>{opt}</option>
-                              ))}
-                            </select>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="border border-[var(--cp-line)] p-2.5">
-                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                        ROUPA & EQUIPAMENTO
-                      </span>
-                      <div className="mt-1 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
-                        {(roleKit?.outfitGear ?? []).map((group) => {
+                      <div className="mt-1 grid grid-cols-1 gap-x-3 gap-y-1.5 text-xs sm:grid-cols-2">
+                        {roleKit.outfitGear.map((group) => {
                           const key = `${roleId}:og:${group.id}`;
                           const choice = kitChoices[key] ?? 0;
                           if (group.options.length === 1) {
@@ -1394,41 +1253,274 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                         })}
                       </div>
                     </div>
-
-                    <div className="border border-[var(--cp-line)] p-2.5 text-xs">
-                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                        IMPACTO DERIVADO DO KIT
-                      </span>
-                      <p className="mt-1">
-                        Humanidade:{" "}
-                        <b className="num text-white">
-                          {derived.currentHumanity}/{derived.maxHumanity}
-                        </b>{" "}
-                        <span className="text-[var(--cp-dim)]">
-                          (HL {derived.humanityLoss} · EMP efetivo {derived.effectiveEmp})
-                        </span>
-                      </p>
-                      <p>
-                        Armadura:{" "}
-                        <b className="num text-white">
-                          SP {derived.bodySp} corpo / {derived.headSp} cabeça
-                        </b>{" "}
-                        <span className="text-[var(--cp-dim)]">
-                          {derived.armorPenalty
-                            ? `· penalidade -${derived.armorPenalty} REF/DEX/MOVE`
-                            : "· sem penalidade"}
-                        </span>
-                      </p>
-                      <p>
-                        Itens do kit:{" "}
-                        <b className="num text-white">{purchasedOutput.inventory.length}</b> ·
-                        Cibernéticos:{" "}
-                        <b className="num text-white">{purchasedOutput.cyberware.length}</b> ·
-                        Saldo: <b className="num text-[var(--cp-yellow)]">€$ 500</b>
-                      </p>
-                    </div>
                   </div>
                 )}
+
+                {/* LOJA */}
+                <div className="border border-[var(--cp-line)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cp-line)] bg-[rgba(255,255,255,0.03)] px-2.5 py-2">
+                    <span className="hud-label text-xs text-[var(--cp-red)]">
+                      LOJA // EQUIPAMENTO & CIBERNÉTICA
+                    </span>
+                    <span className="hud-label text-[10px] text-[var(--cp-cyan)]">
+                      {method === "complete"
+                        ? "COMPLETE PACKAGE · €$ 2.550 + €$ 800 MODA/FASHIONWARE"
+                        : `${methodInfo.nome.toUpperCase()} · €$ 500 EXTRAS (SOBRA FICA)`}
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 p-2.5">
+                    <div
+                      className={`grid grid-cols-1 gap-2 ${
+                        method === "complete" ? "sm:grid-cols-2" : ""
+                      }`}
+                    >
+                      <div className="border border-[var(--cp-line)] p-2.5">
+                        <span className="hud-label text-[10px] text-[var(--cp-dim)]">
+                          {method === "complete"
+                            ? "ORÇAMENTO GERAL (QUALQUER ITEM; SOBRA FICA)"
+                            : "SALDO DA LOJA · €$ 500 EXTRAS (SOBRA FICA)"}
+                        </span>
+                        <span
+                          className={`block num text-xl font-bold ${
+                            budgets.generalRemaining < 0
+                              ? "text-[var(--cp-yellow)]"
+                              : "text-[var(--cp-cyan)]"
+                          }`}
+                        >
+                          {formatEb(budgets.generalRemaining)}
+                        </span>
+                        <span className="block text-[10px] text-[var(--cp-dim)]">
+                          gasto {formatEb(budgets.generalUsed)} de{" "}
+                          {formatEb(method === "complete" ? CPR_CHARGEN.cashAnyItems : 500)}
+                        </span>
+                      </div>
+                      {method === "complete" && (
+                        <div className="border border-[var(--cp-line)] p-2.5">
+                          <span className="hud-label text-[10px] text-[var(--cp-dim)]">
+                            MODA / FASHIONWARE (SOBRA NÃO É DEVOLVIDA)
+                          </span>
+                          <span className="block num text-xl font-bold text-[var(--cp-yellow)]">
+                            {formatEb(budgets.fashionRemaining)}
+                          </span>
+                          <span className="block text-[10px] text-[var(--cp-dim)]">
+                            usado {formatEb(budgets.fashionUsed)} de{" "}
+                            {formatEb(CPR_CHARGEN.cashFashionOnly)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {GEAR_TABS.map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          className={`hud-tag text-[10px] ${
+                            gearTab === tab.id
+                              ? "border-[var(--cp-red)] text-[var(--cp-red)]"
+                              : "text-[var(--cp-dim)]"
+                          }`}
+                          onClick={() => setGearTab(tab.id)}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                      <input
+                        className="hud-input min-w-[140px] flex-1 text-xs"
+                        placeholder="// BUSCAR NA LOJA..."
+                        value={gearQuery}
+                        onChange={(e) => setGearQuery(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="grid max-h-[46vh] grid-cols-1 gap-1.5 overflow-y-auto border border-[var(--cp-line)] p-2 sm:grid-cols-2">
+                      {filteredGear.map((item) => {
+                        const qty = purchases[item.id] ?? 0;
+                        const nextPurchases = { ...purchases, [item.id]: qty + 1 };
+                        const nextBudgets =
+                          method === "complete"
+                            ? computeBudgets(nextPurchases)
+                            : computeExtraBudgets(nextPurchases);
+                        const canAdd = nextBudgets.generalRemaining >= 0;
+                        return (
+                          <div
+                            key={item.id}
+                            className={`border p-2 ${
+                              qty > 0
+                                ? "border-[var(--cp-cyan)]/60 bg-[rgba(0,240,255,0.05)]"
+                                : "border-[var(--cp-line)]/70"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="hud-label block text-xs text-white">
+                                    {item.nome}
+                                  </span>
+                                  <span className="hud-tag border-[var(--cp-line)] text-[8px] text-[var(--cp-dim)]">
+                                    {GEAR_CATEGORY_LABEL[item.categoria]}
+                                  </span>
+                                </div>
+                                <span className="mt-0.5 block text-[10px] text-[var(--cp-dim)]">
+                                  {item.descricao}
+                                </span>
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                <span className="num text-xs font-bold text-[var(--cp-yellow)]">
+                                  {formatEb(item.preco)}
+                                </span>
+                                {qty > 0 && (
+                                  <button
+                                    type="button"
+                                    className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)]"
+                                    onClick={() => changePurchase(item, -1)}
+                                    aria-label={`Remover um ${item.nome}`}
+                                  >
+                                    <Minus size={11} />
+                                  </button>
+                                )}
+                                {qty > 0 && (
+                                  <span className="num text-xs text-[var(--cp-cyan)]">{qty}</span>
+                                )}
+                                <button
+                                  type="button"
+                                  className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
+                                  disabled={!canAdd}
+                                  onClick={() => changePurchase(item, 1)}
+                                  aria-label={`Adicionar ${item.nome}`}
+                                >
+                                  <Plus size={11} />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {filteredGear.length === 0 && (
+                        <p className="py-4 text-center text-xs text-[var(--cp-dim)] sm:col-span-2">
+                          NENHUM ITEM ENCONTRADO NESTA CATEGORIA
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="border border-[var(--cp-line)] p-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                            CARRINHO (
+                            {cartIds.reduce((sum, id) => sum + (purchases[id] ?? 0), 0)} ITENS)
+                          </span>
+                          {cartIds.length > 0 && (
+                            <button
+                              type="button"
+                              className="hud-label text-[10px] text-[var(--cp-dim)] hover:text-[var(--cp-yellow)]"
+                              onClick={() => setPurchases({})}
+                            >
+                              LIMPAR
+                            </button>
+                          )}
+                        </div>
+                        {cartIds.length === 0 && (
+                          <p className="mt-1 text-[var(--cp-dim)]">
+                            {method === "complete"
+                              ? "Nenhum item comprado ainda."
+                              : "Nenhum item extra comprado — o saldo de €$ 500 fica com o agente."}
+                          </p>
+                        )}
+                        {cartIds.map((id) => {
+                          const item = CPR_GEAR.find((g) => g.id === id);
+                          if (!item) return null;
+                          const qty = purchases[id] ?? 0;
+                          return (
+                            <div
+                              key={id}
+                              className="flex items-center justify-between gap-2 border-b border-[var(--cp-line)]/40 py-1"
+                            >
+                              <span className="min-w-0 truncate">
+                                {item.nome} ×{qty}
+                              </span>
+                              <span className="num shrink-0 text-[var(--cp-yellow)]">
+                                {formatEb(item.preco * qty)}
+                              </span>
+                              <button
+                                type="button"
+                                className="shrink-0 text-[var(--cp-yellow)]"
+                                onClick={() => {
+                                  const next = { ...purchases };
+                                  delete next[id];
+                                  setPurchases(next);
+                                }}
+                                aria-label={`Remover ${item.nome}`}
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                        {cartIds.length > 0 && (
+                          <div className="mt-1.5 flex items-center justify-between border-t border-[var(--cp-line)] pt-1.5 text-[11px]">
+                            <span className="hud-label text-[var(--cp-dim)]">
+                              TOTAL GASTO NA LOJA
+                            </span>
+                            <span className="num font-bold text-white">
+                              {formatEb(budgets.generalUsed + budgets.fashionUsed)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="border border-[var(--cp-line)] p-2.5 text-xs">
+                        <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                          IMPACTO DERIVADO
+                        </span>
+                        <div className="mt-1 space-y-0.5">
+                          <p>
+                            Humanidade:{" "}
+                            <b className="num text-white">
+                              {derived.currentHumanity}/{derived.maxHumanity}
+                            </b>{" "}
+                            <span className="text-[var(--cp-dim)]">
+                              (HL {derived.humanityLoss} · EMP efetivo {derived.effectiveEmp})
+                            </span>
+                          </p>
+                          <p>
+                            Armadura:{" "}
+                            <b className="num text-white">
+                              SP {derived.bodySp} corpo / {derived.headSp} cabeça
+                            </b>{" "}
+                            <span className="text-[var(--cp-dim)]">
+                              {derived.armorPenalty
+                                ? `· penalidade -${derived.armorPenalty} REF/DEX/MOVE`
+                                : "· sem penalidade"}
+                            </span>
+                          </p>
+                          <p>
+                            Inventário total:{" "}
+                            <b className="num text-white">{purchasedOutput.inventory.length}</b> ·
+                            Cibernéticos:{" "}
+                            <b className="num text-white">{purchasedOutput.cyberware.length}</b>
+                          </p>
+                          <p>
+                            Saldo restante:{" "}
+                            <b className="num text-[var(--cp-yellow)]">
+                              {formatEb(budgets.generalRemaining)}
+                            </b>
+                            {method === "complete" ? (
+                              <>
+                                {" "}
+                                · Moda/fashionware:{" "}
+                                <b className="num text-[var(--cp-yellow)]">
+                                  {formatEb(budgets.fashionRemaining)}
+                                </b>
+                              </>
+                            ) : null}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -1528,7 +1620,9 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                     ) : (
                       <p className="text-[var(--cp-dim)]">
                         Kit fixo de {role.nome} · Saldo:{" "}
-                        <b className="num text-[var(--cp-yellow)]">€$ 500</b>
+                        <b className="num text-[var(--cp-yellow)]">
+                          {formatEb(budgets.generalRemaining)}
+                        </b>
                       </p>
                     )}
                   </div>
