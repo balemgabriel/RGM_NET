@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Dices,
   Minus,
   Plus,
   RotateCcw,
@@ -29,6 +30,14 @@ import {
   type CprGearCategory,
   type CprGearItem,
 } from "@/data/cyberpunk-red";
+import {
+  armorMetaFromKitLabel,
+  CPR_METHODS,
+  CPR_ROLE_KITS,
+  CPR_ROLE_SKILL_PACKAGES,
+  CPR_ROLE_STAT_TABLES,
+  type CreatorMethod,
+} from "@/data/cyberpunk-red-kits";
 import type { CharacterSheet, Cyberware, InventoryItem, SkillDef } from "@/types/sheet";
 
 const STEPS = [
@@ -140,9 +149,94 @@ function skillCost(skill: SkillDef, level: number): number {
   return level * (skill.x2 ? 2 : 1);
 }
 
+type KitChoices = Record<string, number>;
+
+function buildStreetratSkills(roleId: string): Record<string, number> {
+  const pkg = CPR_ROLE_SKILL_PACKAGES[roleId];
+  const next: Record<string, number> = Object.fromEntries(
+    CPR_SKILLS.map((s) => [s.id, s.basic ? CPR_CHARGEN.basicSkillMin : 0])
+  );
+  if (!pkg) return next;
+  for (const [id, level] of Object.entries(pkg.basicOverrides)) next[id] = level;
+  for (const roleSkill of pkg.roleSkills) next[roleSkill.id] = roleSkill.level;
+  return next;
+}
+
+function buildEdgerunnerSkills(roleId: string): Record<string, number> {
+  const pkg = CPR_ROLE_SKILL_PACKAGES[roleId];
+  const active = new Set<string>([
+    ...CPR_SKILLS.filter((s) => s.basic).map((s) => s.id),
+    ...(pkg?.roleSkills.map((s) => s.id) ?? []),
+  ]);
+  return Object.fromEntries(
+    CPR_SKILLS.map((s) => [s.id, active.has(s.id) ? 2 : 0])
+  );
+}
+
+function activeSkillIdsFor(method: CreatorMethod, roleId: string): Set<string> {
+  if (method === "complete") return new Set(CPR_SKILLS.map((s) => s.id));
+  const pkg = CPR_ROLE_SKILL_PACKAGES[roleId];
+  return new Set([
+    ...CPR_SKILLS.filter((s) => s.basic).map((s) => s.id),
+    ...(pkg?.roleSkills.map((s) => s.id) ?? []),
+  ]);
+}
+
+function buildKitOutput(
+  roleId: string,
+  kitChoices: KitChoices,
+  roleName: string
+): { cyberware: Cyberware[]; inventory: InventoryItem[] } {
+  const kit = CPR_ROLE_KITS[roleId];
+  if (!kit) return { cyberware: [], inventory: [] };
+  const cyberware: Cyberware[] = [];
+  kit.cyberware.forEach((group) => {
+    const choice = kitChoices[`${roleId}:cw:${group.id}`] ?? 0;
+    const opt = group.options[Math.min(choice, group.options.length - 1)];
+    if (!opt) return;
+    cyberware.push({
+      id: `kit-cw-${roleId}-${group.id}`,
+      slot: opt.slot,
+      nome: opt.nome,
+      descricao: `Kit inicial de ${roleName} · HL ${opt.hl}`,
+      hl: opt.hl,
+    });
+  });
+  const inventory: InventoryItem[] = [];
+  const groups: [string, { id: string; options: string[] }[]][] = [
+    ["wa", kit.weaponsArmor],
+    ["og", kit.outfitGear],
+  ];
+  for (const [kind, list] of groups) {
+    list.forEach((group) => {
+      const choice = kitChoices[`${roleId}:${kind}:${group.id}`] ?? 0;
+      const label = group.options[Math.min(choice, group.options.length - 1)];
+      if (!label) return;
+      const armor = armorMetaFromKitLabel(label);
+      const lower = label.toLowerCase();
+      const isWeapon =
+        /pistol|rifle|shotgun|melee|shield|ammunition|ammo|grenade|shell|slug|worm|program/i.test(lower);
+      inventory.push({
+        id: `kit-${kind}-${roleId}-${group.id}`,
+        nome: label,
+        peso: armor.sp ? (armor.local === "corpo" ? 1.5 : armor.local === "cabeça" ? 0.5 : 2) : 0.5,
+        slots: armor.sp ? 1 : 1,
+        categoria: armor.sp ? "armor" : isWeapon ? "weapon" : "gear",
+        descricao: `Kit inicial de ${roleName}`,
+        ...armor,
+      });
+    });
+  }
+  return { cyberware, inventory };
+}
+
 export function CharacterCreator({ onClose }: { onClose: () => void }) {
   const { state, saveSheet, setActiveSheet } = useAgent();
   const [step, setStep] = useState(0);
+  const [method, setMethod] = useState<CreatorMethod>("complete");
+  const [streetratRoll, setStreetratRoll] = useState<number | null>(null);
+  const [edgerunnerRolls, setEdgerunnerRolls] = useState<number[] | null>(null);
+  const [kitChoices, setKitChoices] = useState<KitChoices>({});
   const [nome, setNome] = useState("");
   const [vulgo, setVulgo] = useState("");
   const [roleId, setRoleId] = useState("solo");
@@ -165,16 +259,35 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
 
   const role = roleById(roleId) ?? CPR_ROLES[0];
   const origin = CPR_CULTURAL_ORIGINS.find((o) => o.id === originId) ?? CPR_CULTURAL_ORIGINS[0];
+  const methodInfo = CPR_METHODS.find((m) => m.id === method) ?? CPR_METHODS[0];
+  const activeSkillIds = activeSkillIdsFor(method, roleId);
 
   const spentStats = CPR_ATTRIBUTES.reduce((sum, a) => sum + (attributes[a.id] ?? 2), 0);
   const remainingStats = CPR_CHARGEN.statPoints - spentStats;
-  const spentSkills = CPR_SKILLS.reduce(
+  const spentSkills = CPR_SKILLS.filter((s) => activeSkillIds.has(s.id)).reduce(
     (sum, s) => sum + skillCost(s, skills[s.id] ?? 0),
     0
   );
   const remainingSkills = CPR_CHARGEN.skillPoints - spentSkills;
-  const budgets = useMemo(() => computeBudgets(purchases), [purchases]);
-  const purchasedOutput = useMemo(() => buildPurchasesOutput(purchases), [purchases]);
+  const budgets = useMemo(
+    () =>
+      method === "complete"
+        ? computeBudgets(purchases)
+        : {
+            generalUsed: 0,
+            generalRemaining: 500,
+            fashionUsed: 0,
+            fashionRemaining: 0,
+            fashionRaw: 0,
+          },
+    [method, purchases]
+  );
+  const purchaseOutput = useMemo(() => buildPurchasesOutput(purchases), [purchases]);
+  const kitOutput = useMemo(
+    () => buildKitOutput(roleId, kitChoices, role.nome),
+    [roleId, kitChoices, role.nome]
+  );
+  const purchasedOutput = method === "complete" ? purchaseOutput : kitOutput;
   const derived = useMemo(
     () =>
       computeDerivedStats({
@@ -191,35 +304,111 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
   if (!vulgo.trim()) errors.push("Informe o vulgo/alcunha.");
   if (!roleId) errors.push("Escolha um papel (Role).");
   if (!language.trim()) errors.push("Escolha o idioma nativo da origem cultural.");
-  if (remainingStats !== 0) {
-    errors.push(
-      `Distribua exatamente ${CPR_CHARGEN.statPoints} pontos de atributo (restam ${remainingStats}).`
-    );
+  if (method === "complete") {
+    if (remainingStats !== 0) {
+      errors.push(
+        `Distribua exatamente ${CPR_CHARGEN.statPoints} pontos de atributo (restam ${remainingStats}).`
+      );
+    }
+  } else if (method === "streetrat") {
+    if (streetratRoll === null) {
+      errors.push(`Role 1d10 na tabela de ${role.nome} para gerar os STATS (Streetrat).`);
+    }
+  } else if (!edgerunnerRolls) {
+    errors.push("Role 10d10 (um por STAT) na tabela do papel para gerar os STATS (Edgerunner).");
   }
-  if (remainingSkills !== 0) {
-    errors.push(
-      remainingSkills > 0
-        ? `Distribua todos os ${CPR_CHARGEN.skillPoints} pontos de perícia (restam ${remainingSkills}).`
-        : `Você excedeu o orçamento de perícias em ${-remainingSkills} pontos.`
-    );
+  if (method === "complete" || method === "edgerunner") {
+    if (remainingSkills !== 0) {
+      errors.push(
+        remainingSkills > 0
+          ? `Distribua todos os ${CPR_CHARGEN.skillPoints} pontos de perícia (restam ${remainingSkills}).`
+          : `Você excedeu o orçamento de perícias em ${-remainingSkills} pontos.`
+      );
+    }
   }
   for (const skill of CPR_SKILLS) {
-    if (skill.basic && (skills[skill.id] ?? 0) < CPR_CHARGEN.basicSkillMin) {
-      errors.push(`${skill.label} é perícia básica e precisa de nível mínimo 2.`);
+    if (!activeSkillIds.has(skill.id)) continue;
+    const level = skills[skill.id] ?? 0;
+    const minLevel =
+      method === "complete" ? (skill.basic ? CPR_CHARGEN.basicSkillMin : 0) : 2;
+    if (level < minLevel) {
+      errors.push(`${skill.label} precisa de nível mínimo ${minLevel}.`);
     }
-    if ((skills[skill.id] ?? 0) > CPR_CHARGEN.skillMax) {
+    if (method !== "streetrat" && level > CPR_CHARGEN.skillMax) {
       errors.push(`${skill.label} excede o nível máximo 6 na criação.`);
     }
-    if (skill.specialization && (skills[skill.id] ?? 0) > 0 && !specializations[skill.id]?.trim()) {
+    if (skill.specialization && level > 0 && !specializations[skill.id]?.trim()) {
       errors.push(`Defina a especialização de ${skill.label}.`);
     }
   }
-  if (budgets.generalRemaining < 0) {
+  if (method === "complete" && budgets.generalRemaining < 0) {
     errors.push("Orçamento geral de equipamentos excedido.");
   }
   if (derived.currentHumanity < 0) {
     errors.push("Humanidade abaixo de zero (cyberpsychose): remova cibernética antes de finalizar.");
   }
+
+  const rollStreetratStats = () => {
+    const roll = d10();
+    const row = CPR_ROLE_STAT_TABLES[roleId]?.[roll - 1];
+    if (!row) return;
+    setStreetratRoll(roll);
+    setAttributes(Object.fromEntries(CPR_ATTRIBUTES.map((a, i) => [a.id, row[i]])));
+  };
+
+  const rollEdgerunnerStats = () => {
+    const table = CPR_ROLE_STAT_TABLES[roleId];
+    if (!table) return;
+    const rolls = CPR_ATTRIBUTES.map(() => d10());
+    setEdgerunnerRolls(rolls);
+    setAttributes(
+      Object.fromEntries(
+        CPR_ATTRIBUTES.map((a, i) => [a.id, table[rolls[i] - 1][i]])
+      )
+    );
+  };
+
+  const changeMethod = (next: CreatorMethod) => {
+    if (next === method) return;
+    setMethod(next);
+    setPurchases({});
+    setKitChoices({});
+    setStreetratRoll(null);
+    setEdgerunnerRolls(null);
+    setSpecializations({});
+    if (next === "complete") {
+      setAttributes(Object.fromEntries(CPR_ATTRIBUTES.map((a) => [a.id, CPR_CHARGEN.statMin])));
+      setSkills(
+        Object.fromEntries(
+          CPR_SKILLS.map((s) => [s.id, s.basic ? CPR_CHARGEN.basicSkillMin : 0])
+        )
+      );
+    } else if (next === "edgerunner") {
+      setAttributes(Object.fromEntries(CPR_ATTRIBUTES.map((a) => [a.id, CPR_CHARGEN.statMin])));
+      setSkills(buildEdgerunnerSkills(roleId));
+    } else {
+      setAttributes(Object.fromEntries(CPR_ATTRIBUTES.map((a) => [a.id, CPR_CHARGEN.statMin])));
+      setSkills(buildStreetratSkills(roleId));
+    }
+  };
+
+  const changeRole = (nextRoleId: string) => {
+    setRoleId(nextRoleId);
+    setKitChoices({});
+    setStreetratRoll(null);
+    setEdgerunnerRolls(null);
+    if (method === "streetrat") {
+      setSkills(buildStreetratSkills(nextRoleId));
+      setAttributes(Object.fromEntries(CPR_ATTRIBUTES.map((a) => [a.id, CPR_CHARGEN.statMin])));
+    } else if (method === "edgerunner") {
+      setSkills(buildEdgerunnerSkills(nextRoleId));
+      setAttributes(Object.fromEntries(CPR_ATTRIBUTES.map((a) => [a.id, CPR_CHARGEN.statMin])));
+    }
+  };
+
+  const setKitChoice = (key: string, value: number) => {
+    setKitChoices((prev) => ({ ...prev, [key]: value }));
+  };
 
   const rollLifepath = () => {
     const next: Record<string, string> = { ...lifepath };
@@ -250,8 +439,9 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
   };
 
   const adjustSkill = (skill: SkillDef, delta: number) => {
+    if (method === "streetrat" || !activeSkillIds.has(skill.id)) return;
     const current = skills[skill.id] ?? 0;
-    const min = skill.basic ? CPR_CHARGEN.basicSkillMin : 0;
+    const min = method === "complete" ? (skill.basic ? CPR_CHARGEN.basicSkillMin : 0) : 2;
     const next = Math.max(min, Math.min(CPR_CHARGEN.skillMax, current + delta));
     if (next === current) return;
     const nextSpent =
@@ -285,7 +475,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
       roleId: role.id,
       roleAbility: role.ability,
       roleAbilityRank: CPR_CHARGEN.startingRoleAbilityRank,
-      creationMethod: CPR_CHARGEN.method,
+      creationMethod: methodInfo.nome,
       resources: [
         { id: "hp", label: "HP", value: derived.hp, max: derived.hp, color: "red" },
         {
@@ -334,6 +524,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
   });
 
   const cartIds = Object.keys(purchases).filter((id) => (purchases[id] ?? 0) > 0);
+  const roleKit = CPR_ROLE_KITS[roleId];
 
   return (
     <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/80 p-2 backdrop-blur-sm sm:p-4">
@@ -347,10 +538,8 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                   CYBERPUNK RED // CRIAÇÃO DE AGENTE
                 </h2>
                 <p className="text-xs text-[var(--cp-dim)]">
-                  Método: <b className="text-[var(--cp-cyan)]">Complete Package</b> · 10 STATS (62 pts, 2–8) ·{" "}
-                  {CPR_CHARGEN.skillPoints} pts de perícia (máx. 6) · Role Ability Rank{" "}
-                  {CPR_CHARGEN.startingRoleAbilityRank} · {formatEb(CPR_CHARGEN.cashAnyItems)} +{" "}
-                  {formatEb(CPR_CHARGEN.cashFashionOnly)} moda/fashionware
+                  Método: <b className="text-[var(--cp-cyan)]">{methodInfo.nome}</b> · Role Ability Rank{" "}
+                  {CPR_CHARGEN.startingRoleAbilityRank} · {methodInfo.resumo}
                 </p>
               </div>
               <button
@@ -407,6 +596,40 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
 
                 <div>
                   <p className="hud-label mb-2 text-xs text-[var(--cp-cyan)]">
+                    MÉTODO DE CRIAÇÃO · REGRAS OFICIAIS
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    {CPR_METHODS.map((m) => {
+                      const selected = m.id === method;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => changeMethod(m.id)}
+                          className={`border p-2.5 text-left transition-colors ${
+                            selected
+                              ? "border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.1)]"
+                              : "border-[var(--cp-line)] hover:border-[var(--cp-cyan)]"
+                          }`}
+                        >
+                          <span
+                            className={`hud-label block text-xs ${
+                              selected ? "text-[var(--cp-cyan)]" : "text-white"
+                            }`}
+                          >
+                            {m.nome}
+                          </span>
+                          <p className="mt-1 text-[11px] leading-snug text-[var(--cp-dim)]">
+                            {m.resumo}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="hud-label mb-2 text-xs text-[var(--cp-cyan)]">
                     ESCOLHA O PAPEL (ROLE) · 10 OPÇÕES
                   </p>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -416,7 +639,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                         <button
                           key={r.id}
                           type="button"
-                          onClick={() => setRoleId(r.id)}
+                          onClick={() => changeRole(r.id)}
                           className={`border p-2.5 text-left transition-colors ${
                             selected
                               ? "border-[var(--cp-red)] bg-[rgba(255,0,60,0.1)]"
@@ -556,31 +779,71 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
             {/* PASSO 2 — ATRIBUTOS */}
             {step === 2 && (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-line)] p-2.5">
-                  <div>
-                    <span className="hud-label block text-[10px] text-[var(--cp-dim)]">
-                      PONTOS DE ATRIBUTO (62 · MÍN 2 · MÁX 8)
-                    </span>
-                    <span
-                      className={`num text-2xl font-bold ${
-                        remainingStats === 0 ? "text-[var(--cp-cyan)]" : "text-[var(--cp-red)]"
-                      }`}
-                    >
-                      {remainingStats} RESTANTES
-                    </span>
+                {method === "complete" ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-line)] p-2.5">
+                    <div>
+                      <span className="hud-label block text-[10px] text-[var(--cp-dim)]">
+                        PONTOS DE ATRIBUTO (62 · MÍN 2 · MÁX 8)
+                      </span>
+                      <span
+                        className={`num text-2xl font-bold ${
+                          remainingStats === 0 ? "text-[var(--cp-cyan)]" : "text-[var(--cp-red)]"
+                        }`}
+                      >
+                        {remainingStats} RESTANTES
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button type="button" className="hud-btn px-2 py-1 text-[10px]" onClick={randomizeAttributes}>
+                        <Shuffle size={12} /> ALEATÓRIO
+                      </button>
+                      <button type="button" className="hud-btn px-2 py-1 text-[10px]" onClick={resetAttributes}>
+                        <RotateCcw size={12} /> RESET (2)
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex gap-1.5">
-                    <button type="button" className="hud-btn px-2 py-1 text-[10px]" onClick={randomizeAttributes}>
-                      <Shuffle size={12} /> ALEATÓRIO
-                    </button>
-                    <button type="button" className="hud-btn px-2 py-1 text-[10px]" onClick={resetAttributes}>
-                      <RotateCcw size={12} /> RESET (2)
+                ) : method === "streetrat" ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-line)] p-2.5">
+                    <div>
+                      <span className="hud-label block text-[10px] text-[var(--cp-dim)]">
+                        STREETRAT · STATS FIXOS PELA TABELA DE {role.nome.toUpperCase()}
+                      </span>
+                      <span className="num text-lg font-bold text-[var(--cp-yellow)]">
+                        {streetratRoll === null
+                          ? "ROLE 1d10 PARA COPIAR A LINHA DA TABELA"
+                          : `1d10 = ${streetratRoll}`}
+                      </span>
+                      <p className="text-[11px] text-[var(--cp-dim)]">
+                        Os STATS não podem ser redistribuídos.
+                      </p>
+                    </div>
+                    <button type="button" className="hud-btn px-2 py-1 text-[10px]" onClick={rollStreetratStats}>
+                      <Dices size={12} /> ROLAR 1d10
                     </button>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-line)] p-2.5">
+                    <div>
+                      <span className="hud-label block text-[10px] text-[var(--cp-dim)]">
+                        EDGERUNNER · UMA ROLAGEM DE 1d10 POR STAT NA TABELA DE {role.nome.toUpperCase()}
+                      </span>
+                      <span className="num text-lg font-bold text-[var(--cp-yellow)]">
+                        {edgerunnerRolls
+                          ? `ROLAGENS: ${edgerunnerRolls.join(", ")}`
+                          : "ROLE OS 10d10 PARA GERAR OS STATS"}
+                      </span>
+                      <p className="text-[11px] text-[var(--cp-dim)]">
+                        Cada STAT consulta a própria coluna na linha rolada; não há redistribuição.
+                      </p>
+                    </div>
+                    <button type="button" className="hud-btn px-2 py-1 text-[10px]" onClick={rollEdgerunnerStats}>
+                      <Dices size={12} /> ROLAR 10d10
+                    </button>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {CPR_ATTRIBUTES.map((attr) => {
+                  {CPR_ATTRIBUTES.map((attr, attrIndex) => {
                     const value = attributes[attr.id] ?? 2;
                     return (
                       <div
@@ -595,35 +858,48 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                             {attr.description}
                           </span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            className="border border-[var(--cp-line)] px-1.5 py-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
-                            disabled={value <= CPR_CHARGEN.statMin}
-                            onClick={() =>
-                              setAttributes((prev) => ({ ...prev, [attr.id]: value - 1 }))
-                            }
-                            aria-label={`Diminuir ${attr.label}`}
-                          >
-                            <Minus size={12} />
-                          </button>
-                          <span className="num w-7 text-center text-lg font-bold text-[var(--cp-yellow)]">
-                            {value}
-                          </span>
-                          <button
-                            type="button"
-                            className="border border-[var(--cp-line)] px-1.5 py-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
-                            disabled={
-                              value >= CPR_CHARGEN.statMax || remainingStats <= 0
-                            }
-                            onClick={() =>
-                              setAttributes((prev) => ({ ...prev, [attr.id]: value + 1 }))
-                            }
-                            aria-label={`Aumentar ${attr.label}`}
-                          >
-                            <Plus size={12} />
-                          </button>
-                        </div>
+                        {method === "complete" ? (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              className="border border-[var(--cp-line)] px-1.5 py-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
+                              disabled={value <= CPR_CHARGEN.statMin}
+                              onClick={() =>
+                                setAttributes((prev) => ({ ...prev, [attr.id]: value - 1 }))
+                              }
+                              aria-label={`Diminuir ${attr.label}`}
+                            >
+                              <Minus size={12} />
+                            </button>
+                            <span className="num w-7 text-center text-lg font-bold text-[var(--cp-yellow)]">
+                              {value}
+                            </span>
+                            <button
+                              type="button"
+                              className="border border-[var(--cp-line)] px-1.5 py-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
+                              disabled={
+                                value >= CPR_CHARGEN.statMax || remainingStats <= 0
+                              }
+                              onClick={() =>
+                                setAttributes((prev) => ({ ...prev, [attr.id]: value + 1 }))
+                              }
+                              aria-label={`Aumentar ${attr.label}`}
+                            >
+                              <Plus size={12} />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="shrink-0 text-right">
+                            <span className="num block w-7 text-center text-lg font-bold text-[var(--cp-yellow)]">
+                              {value}
+                            </span>
+                            {method === "edgerunner" && edgerunnerRolls && (
+                              <span className="num block text-[9px] text-[var(--cp-dim)]">
+                                1d10={edgerunnerRolls[attrIndex]}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -655,26 +931,41 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
             {/* PASSO 3 — PERÍCIAS */}
             {step === 3 && (
               <div className="space-y-3">
-                <div className="flex flex-wrap items-end justify-between gap-2 border border-[var(--cp-line)] p-2.5">
-                  <div>
+                {method === "streetrat" ? (
+                  <div className="border border-[var(--cp-line)] p-2.5">
                     <span className="hud-label block text-[10px] text-[var(--cp-dim)]">
-                      PERÍCIAS · 86 PONTOS · MÁX NÍVEL 6 · BÁSICAS MÍN 2 · x2 CUSTA 2/NÍVEL
+                      STREETRAT · PERÍCIAS FIXAS DO PAPEL {role.nome.toUpperCase()}
                     </span>
-                    <span
-                      className={`num text-2xl font-bold ${
-                        remainingSkills === 0 ? "text-[var(--cp-cyan)]" : "text-[var(--cp-red)]"
-                      }`}
-                    >
-                      {remainingSkills} RESTANTES
-                    </span>
+                    <p className="mt-1 text-xs text-[var(--cp-text)]/90">
+                      13 perícias básicas + 7 perícias de papel conforme a tabela do papel.
+                      Preencha o nome das especializações indicadas (Science / Play Instrument).
+                      O idioma cultural +4 é adicional e fica fora da tabela.
+                    </p>
                   </div>
-                  <input
-                    className="hud-input w-full text-sm sm:w-56"
-                    placeholder="// FILTRAR PERÍCIAS..."
-                    value={skillQuery}
-                    onChange={(e) => setSkillQuery(e.target.value)}
-                  />
-                </div>
+                ) : (
+                  <div className="flex flex-wrap items-end justify-between gap-2 border border-[var(--cp-line)] p-2.5">
+                    <div>
+                      <span className="hud-label block text-[10px] text-[var(--cp-dim)]">
+                        {method === "edgerunner"
+                          ? "EDGERUNNER · 86 PONTOS · 20 PERÍCIAS DO PAPEL (2–6) · x2 CUSTA 2/NÍVEL"
+                          : "COMPLETE PACKAGE · 86 PONTOS · 66 PERÍCIAS · MÁX NÍVEL 6 · BÁSICAS MÍN 2 · x2 CUSTA 2/NÍVEL"}
+                      </span>
+                      <span
+                        className={`num text-2xl font-bold ${
+                          remainingSkills === 0 ? "text-[var(--cp-cyan)]" : "text-[var(--cp-red)]"
+                        }`}
+                      >
+                        {remainingSkills} RESTANTES
+                      </span>
+                    </div>
+                    <input
+                      className="hud-input w-full text-sm sm:w-56"
+                      placeholder="// FILTRAR PERÍCIAS..."
+                      value={skillQuery}
+                      onChange={(e) => setSkillQuery(e.target.value)}
+                    />
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-2 border border-[var(--cp-cyan)]/50 bg-[rgba(0,240,255,0.06)] p-2 text-xs">
                   <span>
@@ -689,6 +980,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                 {CPR_ATTRIBUTES.map((attr) => {
                   const attrSkills = CPR_SKILLS.filter((s) => {
                     if (s.attributeId !== attr.id) return false;
+                    if (!activeSkillIds.has(s.id)) return false;
                     const q = skillQuery.trim().toLowerCase();
                     if (q && !s.label.toLowerCase().includes(q) && !s.id.includes(q)) return false;
                     return true;
@@ -707,11 +999,17 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                       <div className="divide-y divide-[var(--cp-line)]/40">
                         {attrSkills.map((skill) => {
                           const level = skills[skill.id] ?? 0;
-                          const minLevel = skill.basic ? CPR_CHARGEN.basicSkillMin : 0;
+                          const minLevel =
+                            method === "complete"
+                              ? skill.basic
+                                ? CPR_CHARGEN.basicSkillMin
+                                : 0
+                              : 2;
                           const cost = skillCost(skill, level);
                           const nextSpent =
                             spentSkills - cost + skillCost(skill, level + 1);
                           const canRaise =
+                            method !== "streetrat" &&
                             level < CPR_CHARGEN.skillMax &&
                             nextSpent <= CPR_CHARGEN.skillPoints;
                           return (
@@ -762,27 +1060,40 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                                 )}
                               </div>
                               <div className="flex shrink-0 items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
-                                  disabled={level <= minLevel}
-                                  onClick={() => adjustSkill(skill, -1)}
-                                  aria-label={`Diminuir ${skill.label}`}
-                                >
-                                  <Minus size={10} />
-                                </button>
-                                <span className="num w-5 text-center text-sm font-bold text-[var(--cp-red)]">
-                                  {level}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
-                                  disabled={!canRaise}
-                                  onClick={() => adjustSkill(skill, 1)}
-                                  aria-label={`Aumentar ${skill.label}`}
-                                >
-                                  <Plus size={10} />
-                                </button>
+                                {method === "streetrat" ? (
+                                  <>
+                                    <span className="num w-5 text-center text-sm font-bold text-[var(--cp-red)]">
+                                      {level}
+                                    </span>
+                                    <span className="hud-tag border-[var(--cp-line)] text-[8px] text-[var(--cp-dim)]">
+                                      FIXO
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
+                                      disabled={level <= minLevel}
+                                      onClick={() => adjustSkill(skill, -1)}
+                                      aria-label={`Diminuir ${skill.label}`}
+                                    >
+                                      <Minus size={10} />
+                                    </button>
+                                    <span className="num w-5 text-center text-sm font-bold text-[var(--cp-red)]">
+                                      {level}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className="border border-[var(--cp-line)] px-1 hover:border-[var(--cp-cyan)] disabled:opacity-30"
+                                      disabled={!canRaise}
+                                      onClick={() => adjustSkill(skill, 1)}
+                                      aria-label={`Aumentar ${skill.label}`}
+                                    >
+                                      <Plus size={10} />
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             </div>
                           );
@@ -797,6 +1108,8 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
             {/* PASSO 4 — EQUIPAMENTO */}
             {step === 4 && (
               <div className="space-y-3">
+                {method === "complete" ? (
+                  <>
                 <div className="grid grid-cols-1 gap-2 border border-[var(--cp-line)] p-2.5 sm:grid-cols-2">
                   <div>
                     <span className="hud-label text-[10px] text-[var(--cp-dim)]">
@@ -968,6 +1281,154 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                     </div>
                   </div>
                 </div>
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="border border-[var(--cp-cyan)]/50 bg-[rgba(0,240,255,0.06)] p-2.5 text-xs">
+                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                        KIT FIXO DO PAPEL · {methodInfo.nome.toUpperCase()} · {role.nome.toUpperCase()}
+                      </span>
+                      <p className="mt-1 text-[var(--cp-text)]/90">
+                        Você recebe armas, armadura, roupa, equipamentos e cibernética do kit do
+                        papel + <b className="num text-[var(--cp-yellow)]">€$ 500</b> para gastar
+                        depois ou guardar. Escolhas &quot;ou&quot; são exclusivas — selecione uma
+                        opção em cada grupo.
+                      </p>
+                    </div>
+
+                    <div className="border border-[var(--cp-line)] p-2.5">
+                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                        CIBERNÉTICA INICIAL
+                      </span>
+                      <div className="mt-1 space-y-1.5 text-xs">
+                        {(roleKit?.cyberware ?? []).map((group) => {
+                          const key = `${roleId}:cw:${group.id}`;
+                          const choice = kitChoices[key] ?? 0;
+                          if (group.options.length === 1) {
+                            const opt = group.options[0];
+                            return (
+                              <p key={group.id} className="text-[var(--cp-text)]/90">
+                                {opt.nome}{" "}
+                                <span className="text-[var(--cp-dim)]">
+                                  ({opt.slot} · HL {opt.hl})
+                                </span>
+                              </p>
+                            );
+                          }
+                          return (
+                            <select
+                              key={group.id}
+                              className="hud-input w-full py-1 text-xs"
+                              value={choice}
+                              onChange={(e) => setKitChoice(key, Number(e.target.value))}
+                            >
+                              {group.options.map((opt, i) => (
+                                <option key={i} value={i}>
+                                  {opt.nome} ({opt.slot} · HL {opt.hl})
+                                </option>
+                              ))}
+                            </select>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="border border-[var(--cp-line)] p-2.5">
+                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                        ARMAS & ARMADURA
+                      </span>
+                      <div className="mt-1 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                        {(roleKit?.weaponsArmor ?? []).map((group) => {
+                          const key = `${roleId}:wa:${group.id}`;
+                          const choice = kitChoices[key] ?? 0;
+                          if (group.options.length === 1) {
+                            return (
+                              <p key={group.id} className="text-[var(--cp-text)]/90">
+                                {group.options[0]}
+                              </p>
+                            );
+                          }
+                          return (
+                            <select
+                              key={group.id}
+                              className="hud-input py-1 text-xs"
+                              value={choice}
+                              onChange={(e) => setKitChoice(key, Number(e.target.value))}
+                            >
+                              {group.options.map((opt, i) => (
+                                <option key={i} value={i}>{opt}</option>
+                              ))}
+                            </select>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="border border-[var(--cp-line)] p-2.5">
+                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                        ROUPA & EQUIPAMENTO
+                      </span>
+                      <div className="mt-1 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                        {(roleKit?.outfitGear ?? []).map((group) => {
+                          const key = `${roleId}:og:${group.id}`;
+                          const choice = kitChoices[key] ?? 0;
+                          if (group.options.length === 1) {
+                            return (
+                              <p key={group.id} className="text-[var(--cp-text)]/90">
+                                {group.options[0]}
+                              </p>
+                            );
+                          }
+                          return (
+                            <select
+                              key={group.id}
+                              className="hud-input py-1 text-xs"
+                              value={choice}
+                              onChange={(e) => setKitChoice(key, Number(e.target.value))}
+                            >
+                              {group.options.map((opt, i) => (
+                                <option key={i} value={i}>{opt}</option>
+                              ))}
+                            </select>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="border border-[var(--cp-line)] p-2.5 text-xs">
+                      <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                        IMPACTO DERIVADO DO KIT
+                      </span>
+                      <p className="mt-1">
+                        Humanidade:{" "}
+                        <b className="num text-white">
+                          {derived.currentHumanity}/{derived.maxHumanity}
+                        </b>{" "}
+                        <span className="text-[var(--cp-dim)]">
+                          (HL {derived.humanityLoss} · EMP efetivo {derived.effectiveEmp})
+                        </span>
+                      </p>
+                      <p>
+                        Armadura:{" "}
+                        <b className="num text-white">
+                          SP {derived.bodySp} corpo / {derived.headSp} cabeça
+                        </b>{" "}
+                        <span className="text-[var(--cp-dim)]">
+                          {derived.armorPenalty
+                            ? `· penalidade -${derived.armorPenalty} REF/DEX/MOVE`
+                            : "· sem penalidade"}
+                        </span>
+                      </p>
+                      <p>
+                        Itens do kit:{" "}
+                        <b className="num text-white">{purchasedOutput.inventory.length}</b> ·
+                        Cibernéticos:{" "}
+                        <b className="num text-white">{purchasedOutput.cyberware.length}</b> ·
+                        Saldo: <b className="num text-[var(--cp-yellow)]">€$ 500</b>
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -984,6 +1445,9 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                     <p className="text-xs text-[var(--cp-dim)]">
                       Papel: <b className="text-[var(--cp-red)]">{role.nome}</b> · {role.ability} Rank{" "}
                       {CPR_CHARGEN.startingRoleAbilityRank}
+                    </p>
+                    <p className="text-xs text-[var(--cp-dim)]">
+                      Método: <b className="text-[var(--cp-cyan)]">{methodInfo.nome}</b>
                     </p>
                     <p className="mt-1 text-xs text-[var(--cp-dim)]">
                       Origem: <b className="text-[var(--cp-text)]">{origin.regiao}</b> · Idioma:{" "}
@@ -1009,7 +1473,10 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
 
                 <div className="border border-[var(--cp-line)] p-2.5">
                   <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                    ATRIBUTOS ({spentStats}/{CPR_CHARGEN.statPoints})
+                    ATRIBUTOS{" "}
+                    {method === "complete"
+                      ? `(${spentStats}/${CPR_CHARGEN.statPoints})`
+                      : `(${methodInfo.nome.toUpperCase()})`}
                   </span>
                   <div className="mt-1 grid grid-cols-5 gap-1.5 text-center">
                     {CPR_ATTRIBUTES.map((attr) => (
@@ -1026,11 +1493,22 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="border border-[var(--cp-line)] p-2.5 text-xs">
                     <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
-                      PERÍCIAS ({spentSkills}/{CPR_CHARGEN.skillPoints} pts)
+                      PERÍCIAS{" "}
+                      {method === "streetrat"
+                        ? "(FIXAS DO PAPEL)"
+                        : `(${spentSkills}/${CPR_CHARGEN.skillPoints} pts)`}
                     </span>
                     <p className="mt-1 text-[var(--cp-dim)]">
-                      13 básicas em nível ≥ 2 · máximo 6 · especializações:{" "}
-                      {CPR_SKILLS.filter((s) => s.specialization && (skills[s.id] ?? 0) > 0)
+                      {method === "edgerunner"
+                        ? "20 perícias do papel (2–6)"
+                        : "13 básicas em nível ≥ 2 · máximo 6"}{" "}
+                      · especializações:{" "}
+                      {CPR_SKILLS.filter(
+                        (s) =>
+                          activeSkillIds.has(s.id) &&
+                          s.specialization &&
+                          (skills[s.id] ?? 0) > 0
+                      )
                         .map((s) => `${s.label} (${specializations[s.id] || "—"})`)
                         .join(", ") || "nenhuma"}
                     </p>
@@ -1042,10 +1520,17 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                     <p className="mt-1 text-[var(--cp-dim)]">
                       {purchasedOutput.inventory.length} itens · {purchasedOutput.cyberware.length} cibernéticos
                     </p>
-                    <p className="text-[var(--cp-dim)]">
-                      Saldo geral: <b className="num text-[var(--cp-cyan)]">{formatEb(budgets.generalRemaining)}</b> ·
-                      Moda restante: <b className="num text-[var(--cp-yellow)]">{formatEb(budgets.fashionRemaining)}</b>
-                    </p>
+                    {method === "complete" ? (
+                      <p className="text-[var(--cp-dim)]">
+                        Saldo geral: <b className="num text-[var(--cp-cyan)]">{formatEb(budgets.generalRemaining)}</b> ·
+                        Moda restante: <b className="num text-[var(--cp-yellow)]">{formatEb(budgets.fashionRemaining)}</b>
+                      </p>
+                    ) : (
+                      <p className="text-[var(--cp-dim)]">
+                        Kit fixo de {role.nome} · Saldo:{" "}
+                        <b className="num text-[var(--cp-yellow)]">€$ 500</b>
+                      </p>
+                    )}
                   </div>
                 </div>
 
