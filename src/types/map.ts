@@ -5,6 +5,7 @@ export type TerritoryGeometry =
 export interface Territory {
   id: string;
   nome: string;
+  cidade?: string;
   faccao: string;
   corHex: string;
   nivelPerigo: number; // 1..5

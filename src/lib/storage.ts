@@ -11,9 +11,12 @@ export function loadState(): AgentState {
     const parsed = JSON.parse(raw) as Partial<AgentState>;
     if (!parsed || typeof parsed !== "object") return INITIAL_STATE;
     if (parsed.version !== INITIAL_STATE.version) {
-      // Migração v1 -> v2: mantém o progresso do agente, mas troca os antigos
-      // territórios retangulares pela divisão oficial de bairros de Porto Alegre.
-      if (parsed.version === 1 && INITIAL_STATE.version === 2) {
+      // Migração v1/v2 -> v3: mantém o progresso do agente, mas substitui os
+      // territórios antigos pela divisão de bairros de toda a região metropolitana.
+      if (
+        (parsed.version === 1 || parsed.version === 2) &&
+        INITIAL_STATE.version === 3
+      ) {
         return {
           ...INITIAL_STATE,
           ...parsed,

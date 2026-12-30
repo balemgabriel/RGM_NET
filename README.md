@@ -32,7 +32,7 @@ npm run start
 - Rodapé flutuante: botões `NETNAV`, `TRAMPOS`, `FICHA` e `CODEX`; os demais módulos abrem como painéis translúcidos sobre o mapa.
 
 ## Módulos
-- `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa vetorial nativo (nítido em qualquer zoom) restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba), com estilo próprio em tons de vermelho: água escura, construções em vinho, malha viária hierárquica vermelha, rótulos de bairro e de vias (sem POIs/ícones do provedor), camada de territórios com os 94 bairros oficiais de Porto Alegre (Lei 12.112/2016, contornos simplificados ~22 m) divididos entre as facções, com hover que destaca apenas a borda na cor da facção dominante e exibe um card lateral com nome do bairro, ícone e nome da facção; toggle em `TERRITÓRIOS`, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.
+- `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa vetorial nativo (nítido em qualquer zoom) restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba), com estilo próprio em tons de vermelho: água escura, construções em vinho, malha viária hierárquica vermelha, rótulos de bairro e de vias (sem POIs/ícones do provedor), camada de territórios com a divisão de bairros de toda a região — 94 bairros oficiais de Porto Alegre (Lei 12.112/2016) + 18 de Canoas, 23 de Viamão, 11 de Alvorada e 17 de Guaíba (OSM `admin_level=10`) + Zona Rural complementar em Viamão/Guaíba, contornos simplificados ~22 m — todos divididos entre as facções, com hover que destaca apenas a borda na cor da facção dominante e exibe um card lateral com nome do bairro, cidade, ícone e nome da facção; toggle em `TERRITÓRIOS`, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.
 - `CANAL`: sessão narrada pelo host via código de 6 caracteres, entrada de jogadores pelo código, missões de mapa / gigs para outros agentes / gigs próprios — apenas flavor e posicionamento, sem rolagem de dados.
 - `TRAMPOS` (antigo `GIGS`): contratos com status, ameaça, Eddies, coordenadas de destino (lng, lat) e integração "LOCALIZAR NO NETNAV".
 - `FICHA`: ficha configurável (`systemSchema`), recursos segmentados, atributos/perícias, rolador d10, cibernéticos e inventário.
@@ -46,7 +46,7 @@ npm run start
 
 ## Range Geográfico
 O NETNAV opera apenas dentro dos limites de Porto Alegre, Viamão, Canoas, Alvorada e Guaíba:
-- Fora desses municípios, uma máscara escura oculta o mapa e o sinal é interrompido.
+- Fora desses municípios, uma máscara escura oculta o mapa e o sinal é interrompido. O Lago Guaíba entre Porto Alegre e Guaíba faz parte do corredor visível (sem vão vazio entre as cidades).
 - Rotas, busca de endereço, coordenadas de missões e cliques de posicionamento são validados contra os polígonos das 5 cidades.
 
 ## Modo Mestre

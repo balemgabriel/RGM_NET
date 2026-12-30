@@ -1,9 +1,9 @@
 import type { Territory } from "@/types/map";
-import rawBairros from "./poa-bairros.json";
+import rawBairros from "./bairros-metro.json";
 
 type RawBairroCollection = {
   features: {
-    properties: { nome: string };
+    properties: { cidade: string; nome: string };
     geometry: Territory["geometry"];
   }[];
 };
@@ -47,82 +47,140 @@ const FACTION_RULES: Record<
   },
 };
 
-// Bairros de Porto Alegre (limites oficiais — Lei 12.112/2016) divididos entre as facções.
+const CITY_SLUGS: Record<string, string> = {
+  "Porto Alegre": "poa",
+  Canoas: "canoas",
+  Viamão: "viamao",
+  Alvorada: "alvorada",
+  Guaíba: "guaiba",
+};
+
+// Chaves no formato "Cidade|NOME DO BAIRRO".
+// Porto Alegre: 94 bairros oficiais (Lei 12.112/2016 / SMAMUS).
+// Canoas, Viamão, Alvorada e Guaíba: bairros oficiais via OSM (admin_level=10) + Zona Rural complementar.
 const ARASAKA_BAIRROS = new Set([
-  "FLORESTA",
-  "SÃO GERALDO",
-  "NAVEGANTES",
-  "ANCHIETA",
-  "HUMAITÁ",
-  "FARRAPOS",
-  "VILA IPIRANGA",
-  "JARDIM FLORESTA",
-  "JARDIM LEOPOLDINA",
-  "SARANDI",
-  "VILA JARDIM",
-  "JARDIM SÃO PEDRO",
-  "RUBEM BERTA",
-  "MÁRIO QUINTANA",
+  "Porto Alegre|FLORESTA",
+  "Porto Alegre|SÃO GERALDO",
+  "Porto Alegre|NAVEGANTES",
+  "Porto Alegre|ANCHIETA",
+  "Porto Alegre|HUMAITÁ",
+  "Porto Alegre|FARRAPOS",
+  "Porto Alegre|VILA IPIRANGA",
+  "Porto Alegre|JARDIM FLORESTA",
+  "Porto Alegre|JARDIM LEOPOLDINA",
+  "Porto Alegre|SARANDI",
+  "Porto Alegre|VILA JARDIM",
+  "Porto Alegre|JARDIM SÃO PEDRO",
+  "Porto Alegre|RUBEM BERTA",
+  "Porto Alegre|MÁRIO QUINTANA",
+  "Canoas|INDUSTRIAL",
+  "Canoas|BRIGADEIRA",
+  "Canoas|SÃO LUÍS",
+  "Canoas|SÃO JOSÉ",
+  "Canoas|IGARA",
+  "Canoas|GUAJUVIRAS",
+  "Canoas|MARECHAL RONDON",
+  "Canoas|OLARIA",
+  "Canoas|ESTÂNCIA VELHA",
+  "Canoas|MATO GRANDE",
+  "Alvorada|INDUSTRIAL",
+  "Alvorada|COCÃO",
+  "Guaíba|ERMO",
+  "Guaíba|PASSO FUNDO",
+  "Guaíba|JARDIM DOS LAGOS",
+  "Viamão|VIAMÓPOLIS",
+  "Viamão|SANTA ISABEL",
+  "Viamão|ESTÂNCIA GRANDE",
 ]);
 
 const CORE_ARASAKA = new Set([
-  "FLORESTA",
-  "SÃO GERALDO",
-  "NAVEGANTES",
-  "ANCHIETA",
-  "HUMAITÁ",
-  "FARRAPOS",
+  "Porto Alegre|FLORESTA",
+  "Porto Alegre|SÃO GERALDO",
+  "Porto Alegre|NAVEGANTES",
+  "Porto Alegre|ANCHIETA",
+  "Porto Alegre|HUMAITÁ",
+  "Porto Alegre|FARRAPOS",
+  "Canoas|INDUSTRIAL",
 ]);
 
 const CONEXAO_BAIRROS = new Set([
-  "CENTRO HISTÓRICO",
-  "CIDADE BAIXA",
-  "MENINO DEUS",
-  "PRAIA DE BELAS",
-  "ARQUIPÉLAGO",
-  "BOM FIM",
-  "VILA CONCEIÇÃO",
-  "SANTA TEREZA",
-  "INDEPENDÊNCIA",
+  "Porto Alegre|CENTRO HISTÓRICO",
+  "Porto Alegre|CIDADE BAIXA",
+  "Porto Alegre|MENINO DEUS",
+  "Porto Alegre|PRAIA DE BELAS",
+  "Porto Alegre|ARQUIPÉLAGO",
+  "Porto Alegre|BOM FIM",
+  "Porto Alegre|VILA CONCEIÇÃO",
+  "Porto Alegre|SANTA TEREZA",
+  "Porto Alegre|INDEPENDÊNCIA",
+  "Canoas|ILHA DAS GARÇAS",
+  "Canoas|CENTRO",
+  "Canoas|RIO BRANCO",
+  "Alvorada|CENTRO",
+  "Guaíba|CENTRO",
+  "Guaíba|PEDRAS BRANCAS",
+  "Guaíba|COLUMBIA CITY",
+  "Guaíba|CHAVES BARCELLOS",
+  "Viamão|CENTRO",
+  "Viamão|TARUMÃ",
+  "Viamão|PASSO DO VIGÁRIO",
+  "Viamão|MARTINICA",
 ]);
 
 const MILICIA_BAIRROS = new Set([
-  "RESTINGA",
-  "BELÉM NOVO",
-  "BELÉM VELHO",
-  "ABERTA DOS MORROS",
-  "HÍPICA",
-  "GUARUJÁ",
-  "ESPÍRITO SANTO",
-  "CASCATA",
-  "LAMI",
-  "PONTA GROSSA",
-  "SERRARIA",
-  "VILA NOVA",
-  "CAMPO NOVO",
-  "PITINGA",
-  "CHAPÉU DO SOL",
-  "EXTREMA",
-  "LAGEADO",
-  "TRISTEZA",
-  "IPANEMA",
-  "PEDRA REDONDA",
-  "VILA ASSUNÇÃO",
-  "CRISTAL",
-  "CAVALHADA",
-  "PARQUE SANTA FÉ",
-  "NONOAI",
-  "CHÁCARA DAS PEDRAS",
+  "Porto Alegre|RESTINGA",
+  "Porto Alegre|BELÉM NOVO",
+  "Porto Alegre|BELÉM VELHO",
+  "Porto Alegre|ABERTA DOS MORROS",
+  "Porto Alegre|HÍPICA",
+  "Porto Alegre|GUARUJÁ",
+  "Porto Alegre|ESPÍRITO SANTO",
+  "Porto Alegre|CASCATA",
+  "Porto Alegre|LAMI",
+  "Porto Alegre|PONTA GROSSA",
+  "Porto Alegre|SERRARIA",
+  "Porto Alegre|VILA NOVA",
+  "Porto Alegre|CAMPO NOVO",
+  "Porto Alegre|PITINGA",
+  "Porto Alegre|CHAPÉU DO SOL",
+  "Porto Alegre|EXTREMA",
+  "Porto Alegre|LAGEADO",
+  "Porto Alegre|TRISTEZA",
+  "Porto Alegre|IPANEMA",
+  "Porto Alegre|PEDRA REDONDA",
+  "Porto Alegre|VILA ASSUNÇÃO",
+  "Porto Alegre|CRISTAL",
+  "Porto Alegre|CAVALHADA",
+  "Porto Alegre|PARQUE SANTA FÉ",
+  "Porto Alegre|NONOAI",
+  "Porto Alegre|CHÁCARA DAS PEDRAS",
+  "Canoas|MATHIAS VELHO",
+  "Canoas|NOSSA SENHORA DAS GRAÇAS",
+  "Alvorada|ALGARVE",
+  "Alvorada|INTERSUL",
+  "Alvorada|PIRATINI",
+  "Alvorada|UMBU",
+  "Guaíba|ALEGRIA",
+  "Guaíba|ALTOS DA ALEGRIA",
+  "Guaíba|SANTA RITA",
+  "Guaíba|CORONEL NASSUCA",
+  "Viamão|ITAPUÃ",
+  "Viamão|ÁGUAS CLARAS",
+  "Viamão|SANTO ONOFRE",
+  "Viamão|QUERÊNCIA",
+  "Viamão|COCÃO",
+  "Viamão|PARQUE SAINT HILAIRE",
+  "Viamão|ZONA RURAL",
 ]);
 
 const CORE_MILICIA = new Set([
-  "RESTINGA",
-  "BELÉM NOVO",
-  "ABERTA DOS MORROS",
-  "HÍPICA",
-  "GUARUJÁ",
-  "LAMI",
-  "PONTA GROSSA",
+  "Porto Alegre|RESTINGA",
+  "Porto Alegre|BELÉM NOVO",
+  "Porto Alegre|ABERTA DOS MORROS",
+  "Porto Alegre|HÍPICA",
+  "Porto Alegre|GUARUJÁ",
+  "Porto Alegre|LAMI",
+  "Porto Alegre|PONTA GROSSA",
 ]);
 
 const NAME_FIXES: Record<string, string> = {
@@ -162,14 +220,15 @@ function factionFor(key: string): FactionKey {
 }
 
 /**
- * Territórios (bairros) de Porto Alegre com contornos oficiais simplificados
- * (~22 m) e facção controladora definida por zona da cidade.
+ * Territórios de bairro de toda a Região Metropolitana (POA + Canoas, Viamão,
+ * Alvorada e Guaíba), com contornos simplificados (~22 m) e facção controladora.
  */
-export const POA_BAIRRO_TERRITORIES: Territory[] = (
+export const METRO_BAIRRO_TERRITORIES: Territory[] = (
   rawBairros as unknown as RawBairroCollection
 ).features.map((feature, index) => {
-  const key = feature.properties.nome.toUpperCase().replace(/\s+/g, " ").trim();
+  const cidade = feature.properties.cidade;
   const nome = normalizeName(feature.properties.nome);
+  const key = `${cidade}|${feature.properties.nome.toUpperCase().replace(/\s+/g, " ").trim()}`;
   const factionKey = factionFor(key);
   const rule = FACTION_RULES[factionKey];
   const core =
@@ -186,10 +245,12 @@ export const POA_BAIRRO_TERRITORIES: Territory[] = (
     98,
     (core ? rule.baseControl + 6 : rule.baseControl) + variation
   );
+  const citySlug = CITY_SLUGS[cidade] ?? slugify(cidade);
 
   return {
-    id: `bairro-${slugify(nome)}`,
+    id: `bairro-${citySlug}-${slugify(nome)}`,
     nome,
+    cidade,
     faccao: rule.nome,
     corHex: rule.corHex,
     nivelPerigo,

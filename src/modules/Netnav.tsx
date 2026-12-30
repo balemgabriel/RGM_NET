@@ -527,7 +527,7 @@ export function NetnavModule() {
         container: containerRef.current,
         style: styleUrl,
         center: CENTER,
-        zoom: 13,
+        zoom: 12,
         maxBounds: [
           [METRO_BOUNDS[0][0] - 0.015, METRO_BOUNDS[0][1] - 0.015],
           [METRO_BOUNDS[1][0] + 0.015, METRO_BOUNDS[1][1] + 0.015],
@@ -940,9 +940,16 @@ export function NetnavModule() {
           aria-live="polite"
         >
           <div>
-            <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
-              BAIRRO
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="hud-label block text-[9px] tracking-[0.16em] text-[var(--cp-dim)]">
+                BAIRRO
+              </span>
+              {hoveredTerritory.cidade && (
+                <span className="hud-label truncate text-[9px] tracking-[0.12em] text-[var(--cp-dim)]">
+                  {hoveredTerritory.cidade}
+                </span>
+              )}
+            </div>
             <p className="hud-label mt-0.5 text-sm leading-tight text-white">
               {hoveredTerritory.nome}
             </p>

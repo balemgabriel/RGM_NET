@@ -1,8 +1,8 @@
 import type { AgentState } from "@/types/state";
-import { POA_BAIRRO_TERRITORIES } from "./bairro-territories";
+import { METRO_BAIRRO_TERRITORIES } from "./bairro-territories";
 
 export const INITIAL_STATE: AgentState = {
-  version: 2,
+  version: 3,
   eddies: 2450,
   gameTime: "21:47",
   factions: [
@@ -62,7 +62,7 @@ export const INITIAL_STATE: AgentState = {
         "Moeda local aceita por fixers e ripperdocs. Transferências corporativas exigem autenticação de agente e deixam rastro no NETNAV.",
     },
   ],
-  territories: POA_BAIRRO_TERRITORIES,
+  territories: METRO_BAIRRO_TERRITORIES,
   gigs: [
     {
       id: "gig-01",
