@@ -1,7 +1,17 @@
 "use client";
 
 import L from "leaflet";
-import { Crosshair, Layers, MapPin, Navigation, Search, Trash2, X } from "lucide-react";
+import {
+  Crosshair,
+  Layers,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  Navigation,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { HudPanel } from "@/components/HudPanel";
 import { SegmentedBar } from "@/components/SegmentedBar";
@@ -137,6 +147,7 @@ export function NetnavModule() {
   const [showTerritories, setShowTerritories] = useState(false);
   const [selectedTerritory, setSelectedTerritory] = useState<Territory | null>(null);
   const [routeOpen, setRouteOpen] = useState(false);
+  const [routeMinimized, setRouteMinimized] = useState(false);
   const [origin, setOrigin] = useState<Waypoint | null>(null);
   const [destination, setDestination] = useState<Waypoint | null>(null);
   const [travelMode, setTravelMode] = useState<TravelMode>("Carro/Moto");
@@ -491,6 +502,7 @@ export function NetnavModule() {
     mapRef.current?.flyTo(toLatLng(focusTarget.coords), 14, { duration: 0.8 });
     const target: Waypoint = { coords: focusTarget.coords, label: focusTarget.label };
     setDestination(target);
+    setRouteMinimized(false);
     setRouteOpen(true);
     if (origin) void computeRoute(origin, target, travelMode);
     clearFocusTarget();
@@ -633,7 +645,9 @@ export function NetnavModule() {
                   : "border-[var(--cp-line)] text-[var(--cp-dim)] hover:text-white"
               } disabled:cursor-not-allowed disabled:opacity-40`}
               onClick={() => {
-                setRouteOpen((v) => !v);
+                const nextOpen = !routeOpen;
+                setRouteOpen(nextOpen);
+                if (nextOpen) setRouteMinimized(false);
                 setSelectedTerritory(null);
                 setSelectedMission(null);
               }}
@@ -834,11 +848,22 @@ export function NetnavModule() {
           className="absolute inset-x-2 bottom-2 z-20 max-h-[68%] overflow-y-auto"
         >
           <HudPanel brackets elevated label="// TRAÇAR ROTA" code="OSRM.POA">
-            <div className="space-y-2.5 p-3">
-              <div className="flex items-center justify-between">
-                <span className="hud-label text-sm text-[var(--cp-red)]">ROTA</span>
-                <div className="flex items-center gap-2">
-                  {(origin || destination || route) && (
+            <div className={routeMinimized ? "px-3 py-2" : "space-y-2.5 p-3"}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="hud-label flex min-w-0 items-center gap-1.5 text-sm text-[var(--cp-red)]">
+                  ROTA
+                  {routeMinimized && (
+                    <span className="hud-label max-w-[150px] truncate text-[10px] text-[var(--cp-dim)]">
+                      {route
+                        ? `${route.distanceKm.toFixed(1)} KM · ~${Math.round(route.durationMin)} MIN`
+                        : origin || destination
+                          ? "EM EDIÇÃO"
+                          : "MINIMIZADA"}
+                    </span>
+                  )}
+                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {(origin || destination || route) && !routeMinimized && (
                     <button
                       type="button"
                       className="hud-label text-[10px] text-[var(--cp-dim)] hover:text-[var(--cp-yellow)]"
@@ -854,7 +879,17 @@ export function NetnavModule() {
                   )}
                   <button
                     type="button"
-                    className="text-[var(--cp-dim)] hover:text-white"
+                    className="flex h-6 w-6 items-center justify-center border border-[var(--cp-line)] text-[var(--cp-dim)] hover:border-[var(--cp-cyan)] hover:text-[var(--cp-cyan)]"
+                    onClick={() => setRouteMinimized((v) => !v)}
+                    aria-label={routeMinimized ? "Expandir menu de rota" : "Minimizar menu de rota"}
+                    aria-expanded={!routeMinimized}
+                    title={routeMinimized ? "Expandir rota" : "Reduzir menu de rota"}
+                  >
+                    {routeMinimized ? <Maximize2 size={12} /> : <Minimize2 size={12} />}
+                  </button>
+                  <button
+                    type="button"
+                    className="flex h-6 w-6 items-center justify-center text-[var(--cp-dim)] hover:text-white"
                     onClick={() => setRouteOpen(false)}
                     aria-label="Fechar rota"
                   >
@@ -863,6 +898,8 @@ export function NetnavModule() {
                 </div>
               </div>
 
+              {!routeMinimized && (
+                <>
               <form onSubmit={handleSearch} className="flex gap-1.5">
                 <div className="relative flex-1">
                   <Search size={13} className="absolute left-2 top-2.5 text-[var(--cp-dim)]" />
@@ -999,6 +1036,8 @@ export function NetnavModule() {
               <p className="text-[10px] text-[var(--cp-dim)]">
                 // Clique no mapa ou busque um endereço para definir origem e destino.
               </p>
+                </>
+              )}
             </div>
           </HudPanel>
         </div>
