@@ -2,6 +2,7 @@
 
 import * as maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
+import { Protocol as PMTilesProtocol } from "pmtiles";
 import {
   Building2,
   Check,
@@ -55,6 +56,14 @@ const RED_MAP_STYLE: StyleSpecification = {
       type: "vector",
       url: "https://tiles.openfreemap.org/planet",
       attribution: OPENFREEMAP_ATTRIBUTION,
+    },
+    // Pegadas de edificações para toda a região metropolitana (Overture Maps,
+    // inclui footprints ML onde o OSM é incompleto, ex.: bairros de Viamão).
+    buildings: {
+      type: "vector",
+      url: "pmtiles:///metro-buildings.pmtiles",
+      attribution:
+        'Buildings &copy; <a href="https://overturemaps.org" target="_blank">Overture Maps Foundation</a>',
     },
     "metro-outside": {
       type: "geojson",
@@ -115,13 +124,13 @@ const RED_MAP_STYLE: StyleSpecification = {
     {
       id: "building",
       type: "fill",
-      source: "openmaptiles",
+      source: "buildings",
       "source-layer": "building",
       minzoom: 13,
       paint: {
         "fill-color": "#1b0a13",
         "fill-opacity": 0.9,
-        "fill-outline-color": "rgba(255, 0, 60, 0.32)",
+        "fill-outline-color": "rgba(255, 80, 105, 0.6)",
       },
     },
     // Casing (bordas escuras) das vias principais, por baixo do traçado vermelho
@@ -526,6 +535,8 @@ export function NetnavModule() {
     maplibregl.setWorkerUrl(
       `/maplibre-gl-worker.mjs?v=6.23.2&b=${Date.now().toString(36)}`
     );
+    // Protocolo PMTiles para as pegadas de edificações locais (/metro-buildings.pmtiles).
+    maplibregl.addProtocol("pmtiles", new PMTilesProtocol().tile);
 
     // Blob URL carrega o JSON do estilo sem depender de requestAnimationFrame.
     const styleUrl = URL.createObjectURL(

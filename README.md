@@ -5,6 +5,7 @@ Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropol
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
 - MapLibre GL JS com **estilo vetorial próprio em código** (MapLibre Style Spec em tons de vermelho, sem estilo remoto e sem API key) sobre tiles vetoriais OpenFreeMap/OpenMapTiles + OSRM (rotas) + Nominatim (busca restrita ao RS)
+- Pegadas de edificações (contornos das casas): `public/metro-buildings.pmtiles` (~17,6 MB, PMTiles servido localmente via protocolo PMTiles) gerado a partir do **Overture Maps 2026-12-16.0** (CDLA-Permissive 2.0), cobrindo toda a região metropolitana mesmo onde o OSM é incompleto (ex.: bairros de Viamão)
 - Persistência do estado em `localStorage` com exportação/importação de JSON
 - Sessões do Canal em `localStorage` + identidade por aba em `sessionStorage` + sincronização via `BroadcastChannel`
 - Tipografia: **Rajdhani Bold (700)** para títulos e **Rajdhani Regular (400)** para corpo (arquivos em `public/fonts/`)
@@ -23,7 +24,7 @@ npm run build
 npm run start
 ```
 - Script `postinstall` copia o worker ESM do MapLibre para `public/maplibre-gl-worker.mjs`.
-- Sem variáveis de ambiente obrigatórias; mapa vetorial (OpenFreeMap/OpenMapTiles), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API.
+- Sem variáveis de ambiente obrigatórias; mapa vetorial (OpenFreeMap/OpenMapTiles), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API. As edificações vêm do PMTiles local em `public/` (o servidor precisa aceitar HTTP Range).
 - O estilo é definido localmente em `src/modules/Netnav.tsx` (`RED_MAP_STYLE`) e carregado como blob URL, sem depender do estilo remoto do provedor.
 
 ## Layout
