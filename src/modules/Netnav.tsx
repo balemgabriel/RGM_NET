@@ -1,6 +1,6 @@
 "use client";
 
-import * as maplibregl from "maplibre-gl";
+import L from "leaflet";
 import { Crosshair, Layers, MapPin, Navigation, Search, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { HudPanel } from "@/components/HudPanel";
@@ -18,9 +18,16 @@ import { haversineKm, routeCrossesTerritories } from "@/lib/geo";
 import type { RouteInfo, Territory, TravelMode } from "@/types/map";
 import type { CanalMission } from "@/types/session";
 
-const MAP_STYLE = "https://tiles.openfreemap.org/styles/dark";
 const CENTER: [number, number] = [-51.2177, -30.0346];
-const EMPTY_FC = { type: "FeatureCollection" as const, features: [] };
+const TILE_URL =
+  "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png";
+const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+/** Converte [lng, lat] para o formato [lat, lng] do Leaflet. */
+function toLatLng(coords: LngLat): [number, number] {
+  return [coords[1], coords[0]];
+}
 
 type LngLat = [number, number];
 type Waypoint = { coords: LngLat; label: string };
@@ -36,68 +43,6 @@ const MODE_FACTOR: Record<TravelMode, number> = {
   "Transporte Corp": 0.75,
 };
 
-/**
- * Estilização base 100% vermelha: apenas fundo, água, ruas e contorno das casas.
- * Rótulos, parques, ferrovias e demais ruído do provedor são ocultados.
- */
-function applyRedBaseStyle(map: maplibregl.Map) {
-  const set = (id: string, prop: string, value: unknown) => {
-    if (!map.getLayer(id)) return;
-    try {
-      (map.setPaintProperty as (id: string, prop: string, value: unknown) => void)(
-        id,
-        prop,
-        value
-      );
-    } catch {
-      // Propriedade inexistente no layer do estilo base.
-    }
-  };
-  const hide = (id: string) => {
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
-  };
-
-  // Fundo e água em tons escuros avermelhados
-  set("background", "background-color", "#08090d");
-  set("water", "fill-color", "#15060b");
-  set("waterway", "line-color", "#15060b");
-
-  // Casas / edifícios: preenchimento escuro + contorno vermelho
-  if (map.getLayer("building")) {
-    map.setLayerZoomRange("building", 10, 22);
-    set("building", "fill-color", "#220912");
-    set("building", "fill-outline-color", "rgba(255, 0, 60, 0.45)");
-    set("building", "fill-opacity", 0.85);
-  }
-
-  // Malha viária em tons de vermelho
-  set("highway_motorway_inner", "line-color", "#ff003c");
-  set("highway_motorway_inner", "line-opacity", 0.9);
-  set("highway_motorway_casing", "line-color", "#3a0815");
-  set("highway_major_inner", "line-color", "#ff003c");
-  set("highway_major_inner", "line-opacity", 0.6);
-  set("highway_major_casing", "line-color", "#2c0711");
-
-  for (const id of [
-    "highway_minor",
-    "highway_major_subtle",
-    "highway_motorway_subtle",
-    "highway_path",
-    "road_pier",
-  ]) {
-    set(id, "line-color", "#7a1830");
-    set(id, "line-opacity", 0.8);
-  }
-
-  // Remove rótulos, parques, ferrovias, fronteiras e ícones do provedor
-  for (const layer of map.getStyle().layers ?? []) {
-    if (layer.type === "symbol") hide(layer.id);
-    if (/landuse|landcover|railway|aeroway|boundary|road_area/.test(layer.id)) {
-      hide(layer.id);
-    }
-  }
-}
-
 function makeWaypointElement(kind: "origin" | "destination"): HTMLDivElement {
   const el = document.createElement("div");
   const color = kind === "origin" ? "#ff003c" : "#00f0ff";
@@ -110,6 +55,8 @@ function makeWaypointElement(kind: "origin" | "destination"): HTMLDivElement {
     "font-size:10px",
     "letter-spacing:0.08em",
     "padding:2px 5px",
+    "white-space:nowrap",
+    "transform:translate(-50%,-100%)",
     `box-shadow:0 0 10px ${color}66`,
   ].join(";");
   el.textContent = kind === "origin" ? "ORIGEM" : "DESTINO";
@@ -129,6 +76,8 @@ function makeMissionElement(mission: CanalMission): HTMLDivElement {
     "letter-spacing:0.06em",
     "padding:2px 6px",
     "cursor:pointer",
+    "white-space:nowrap",
+    "transform:translate(-50%,-100%)",
     "box-shadow:0 0 12px rgba(255,0,60,0.35)",
   ].join(";");
   el.textContent = `◈ ${mission.titulo.toUpperCase().slice(0, 22)}`;
@@ -146,6 +95,7 @@ function makeCityLabelElement(nome: string): HTMLDivElement {
     "letter-spacing:0.24em",
     "text-shadow:0 0 6px rgba(8,9,13,0.9)",
     "white-space:nowrap",
+    "transform:translate(-50%,-50%)",
   ].join(";");
   el.textContent = nome.toUpperCase();
   return el;
@@ -176,14 +126,12 @@ export function NetnavModule() {
   } = useCanal();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<maplibregl.Map | null>(null);
-  const waypointMarkersRef = useRef<maplibregl.Marker[]>([]);
-  const missionMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const mapRef = useRef<L.Map | null>(null);
+  const missionMarkersRef = useRef<L.Marker[]>([]);
+  const routeLayerRef = useRef<L.Polyline | null>(null);
   const clickModeRef = useRef<ClickMode>("none");
   const drawnPointsRef = useRef<LngLat[]>([]);
-  const clickHandlerRef = useRef<
-    (coords: LngLat, mode: ClickMode, point: maplibregl.PointLike) => void
-  >(() => {});
+  const clickHandlerRef = useRef<(coords: LngLat, mode: ClickMode) => void>(() => {});
 
   const [mapReady, setMapReady] = useState(false);
   const [showTerritories, setShowTerritories] = useState(false);
@@ -215,149 +163,113 @@ export function NetnavModule() {
   clickModeRef.current = clickMode;
   drawnPointsRef.current = drawnPoints;
 
-  // Inicialização do MapLibre
+  // Inicialização do Leaflet: tiles raster (sem WebGL/worker) e panes HUD.
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    // O worker ESM precisa ser servido explicitamente sob o bundler do Next.js.
-    // Cache-buster por montagem: evita que um 304 do worker module trave a inicialização.
-    maplibregl.setWorkerUrl(
-      `/maplibre-gl-worker.mjs?v=6.23.2&b=${Date.now().toString(36)}`
-    );
-    const map = new maplibregl.Map({
-      container: containerRef.current,
-      style: MAP_STYLE,
-      center: CENTER,
-      zoom: 13,
+    const container = containerRef.current;
+
+    const map = L.map(container, {
+      center: toLatLng(CENTER),
+      zoom: 12,
+      minZoom: 10,
+      maxZoom: 18,
       maxBounds: [
-        [METRO_BOUNDS[0][0] - 0.015, METRO_BOUNDS[0][1] - 0.015],
-        [METRO_BOUNDS[1][0] + 0.015, METRO_BOUNDS[1][1] + 0.015],
+        [METRO_BOUNDS[0][1] - 0.015, METRO_BOUNDS[0][0] - 0.015],
+        [METRO_BOUNDS[1][1] + 0.015, METRO_BOUNDS[1][0] + 0.015],
       ],
-      attributionControl: false,
+      maxBoundsViscosity: 1.0,
+      zoomControl: false,
+      attributionControl: true,
     });
     mapRef.current = map;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+    L.control.zoom({ position: "bottomleft" }).addTo(map);
+    if (map.attributionControl) map.attributionControl.setPrefix(false);
 
-    let ready = false;
+    // Ordem das camadas: tiles (200) < máscara (350) < territórios/rotas/rascunho < marcadores (600).
+    for (const [name, zIndex] of [
+      ["rangePane", 350],
+      ["territoryPane", 420],
+      ["routePane", 430],
+      ["draftPane", 440],
+    ] as const) {
+      map.createPane(name);
+      const pane = map.getPane(name);
+      if (pane) pane.style.zIndex = String(zIndex);
+    }
 
-    const setupMap = () => {
-      if (ready || mapRef.current !== map || !map.isStyleLoaded()) return;
-      ready = true;
-      window.clearInterval(fallbackTimer);
-      applyRedBaseStyle(map);
+    L.tileLayer(TILE_URL, {
+      subdomains: "abcd",
+      maxZoom: 19,
+      detectRetina: true,
+      keepBuffer: 3,
+      crossOrigin: true,
+      className: "netnav-tiles",
+      attribution: TILE_ATTRIBUTION,
+    }).addTo(map);
 
-      // Máscara de range: fora dos 5 municípios o sinal do mapa desaparece.
-      map.addSource("metro-outside", { type: "geojson", data: METRO_OUTSIDE_MASK });
-      map.addLayer({
-        id: "metro-outside-mask",
-        type: "fill",
-        source: "metro-outside",
-        paint: { "fill-color": "#050608", "fill-opacity": 1 },
-      });
-      map.addSource("metro-cities", {
-        type: "geojson",
-        data: {
-          type: "FeatureCollection",
-          features: METRO_CITIES.map((city) => ({
-            type: "Feature",
-            properties: { nome: city.nome },
-            geometry: city.geometry,
-          })),
-        },
-      });
-      map.addLayer({
-        id: "metro-boundary",
-        type: "line",
-        source: "metro-cities",
-        paint: {
-          "line-color": "#ff003c",
-          "line-opacity": 0.45,
-          "line-width": 1.5,
-          "line-dasharray": [3, 2],
-        },
-      });
-      for (const city of METRO_CITIES) {
-        new maplibregl.Marker({
-          element: makeCityLabelElement(city.nome),
-          anchor: "center",
-        })
-          .setLngLat(ringCenter(city.geometry.coordinates[0]))
-          .addTo(map);
+    // Máscara de range: fora dos 5 municípios o sinal do mapa desaparece.
+    L.geoJSON(METRO_OUTSIDE_MASK as unknown as GeoJSON.GeoJsonObject, {
+      pane: "rangePane",
+      interactive: false,
+      style: () => ({ stroke: false, fillColor: "#050608", fillOpacity: 1 }),
+    }).addTo(map);
+
+    L.geoJSON(
+      {
+        type: "FeatureCollection",
+        features: METRO_CITIES.map((city) => ({
+          type: "Feature",
+          properties: { nome: city.nome },
+          geometry: city.geometry,
+        })),
+      } as unknown as GeoJSON.GeoJsonObject,
+      {
+        pane: "rangePane",
+        interactive: false,
+        style: () => ({
+          color: "#ff003c",
+          weight: 1.5,
+          opacity: 0.5,
+          dashArray: "6 4",
+          fill: false,
+        }),
       }
+    ).addTo(map);
 
-      map.addSource("territories", { type: "geojson", data: EMPTY_FC });
-      map.addLayer({
-        id: "territories-fill",
-        type: "fill",
-        source: "territories",
-        layout: { visibility: "none" },
-        paint: { "fill-color": ["get", "corHex"], "fill-opacity": 0.18 },
-      });
-      map.addLayer({
-        id: "territories-line",
-        type: "line",
-        source: "territories",
-        layout: { visibility: "none" },
-        paint: { "line-color": ["get", "corHex"], "line-width": 2 },
-      });
-      map.addSource("route", { type: "geojson", data: EMPTY_FC });
-      map.addLayer({
-        id: "route-line",
-        type: "line",
-        source: "route",
-        paint: { "line-color": "#00f0ff", "line-width": 4, "line-blur": 1 },
-      });
-      map.addSource("draft", { type: "geojson", data: EMPTY_FC });
-      map.addLayer({
-        id: "draft-line",
-        type: "line",
-        source: "draft",
-        paint: { "line-color": "#fcee0a", "line-width": 2, "line-dasharray": [2, 2] },
-      });
-      map.addLayer({
-        id: "draft-points",
-        type: "circle",
-        source: "draft",
-        paint: { "circle-radius": 4, "circle-color": "#fcee0a" },
-      });
-      setMapReady(true);
-      map.resize();
-      map.triggerRepaint();
-    };
+    for (const city of METRO_CITIES) {
+      const center = ringCenter(city.geometry.coordinates[0]);
+      L.marker(toLatLng(center), {
+        icon: L.divIcon({
+          className: "",
+          html: makeCityLabelElement(city.nome),
+          iconSize: [0, 0],
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(map);
+    }
 
-    // Em abas ocultas o requestAnimationFrame pode ficar suspenso; o evento
-    // "load" do MapLibre nasce dentro do render loop. Se o estilo já carregou,
-    // aplicamos as camadas mesmo sem frame, e o resize/visibility retoma o loop.
-    const fallbackTimer = window.setInterval(() => {
-      if (ready || mapRef.current !== map) return;
-      if (map.isStyleLoaded()) setupMap();
-    }, 800);
-
-    map.on("load", setupMap);
-
-    map.on("click", (event) => {
+    map.on("click", (event: L.LeafletMouseEvent) => {
       clickHandlerRef.current(
-        [event.lngLat.lng, event.lngLat.lat],
-        clickModeRef.current,
-        event.point
+        [event.latlng.lng, event.latlng.lat],
+        clickModeRef.current
       );
     });
 
-    const resizeObserver = new ResizeObserver(() => {
-      if (mapRef.current === map) map.resize();
-    });
-    if (containerRef.current) resizeObserver.observe(containerRef.current);
+    const resizeObserver = new ResizeObserver(() => map.invalidateSize());
+    resizeObserver.observe(container);
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === "visible" && mapRef.current === map) {
-        map.resize();
-        map.triggerRepaint();
-      }
+      if (document.visibilityState === "visible") map.invalidateSize();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
+    // Garante dimensões corretas após o layout inicial do shell.
+    map.invalidateSize();
+    window.requestAnimationFrame(() => map.invalidateSize());
+    setMapReady(true);
+
     return () => {
-      window.clearInterval(fallbackTimer);
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       map.remove();
@@ -365,96 +277,128 @@ export function NetnavModule() {
     };
   }, []);
 
-  // Sincroniza territórios
-  useEffect(() => {
-    if (!mapReady || !mapRef.current) return;
-    const src = mapRef.current.getSource("territories") as maplibregl.GeoJSONSource | undefined;
-    src?.setData({
-      type: "FeatureCollection",
-      features: state.territories.map((t) => ({
-        type: "Feature",
-        id: t.id,
-        properties: { id: t.id, corHex: t.corHex, nome: t.nome },
-        geometry: t.geometry,
-      })),
-    });
-  }, [state.territories, mapReady]);
-
-  // Alterna visibilidade da camada de territórios
+  // Territórios (visíveis e clicáveis apenas quando a camada está ligada)
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    for (const id of ["territories-fill", "territories-line"]) {
-      if (map.getLayer(id)) {
-        map.setLayoutProperty(id, "visibility", showTerritories ? "visible" : "none");
+    if (!showTerritories || state.territories.length === 0) return;
+    const layer = L.geoJSON(
+      {
+        type: "FeatureCollection",
+        features: state.territories.map((t) => ({
+          type: "Feature",
+          properties: { id: t.id },
+          geometry: t.geometry,
+        })),
+      } as unknown as GeoJSON.GeoJsonObject,
+      {
+        pane: "territoryPane",
+        style: (feature) => {
+          const t = state.territories.find((x) => x.id === feature?.properties?.id);
+          const color = t?.corHex ?? "#ff003c";
+          return { color, fillColor: color, fillOpacity: 0.18, weight: 2, opacity: 0.9 };
+        },
+        onEachFeature: (feature, lyr) => {
+          const id = feature.properties?.id as string | undefined;
+          lyr.on("click", (ev: L.LeafletMouseEvent) => {
+            if (ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+            const territory = state.territories.find((t) => t.id === id);
+            if (!territory) return;
+            setSelectedTerritory(territory);
+            setSelectedMission(null);
+            setRouteOpen(false);
+          });
+        },
       }
-    }
-  }, [showTerritories, mapReady]);
+    ).addTo(map);
+    return () => {
+      layer.remove();
+    };
+  }, [state.territories, showTerritories, mapReady]);
 
   // Sincroniza rota
   useEffect(() => {
-    if (!mapReady || !mapRef.current) return;
-    const src = mapRef.current.getSource("route") as maplibregl.GeoJSONSource | undefined;
-    src?.setData(
-      route && route.geometry.length > 1
-        ? {
-            type: "Feature",
-            properties: {},
-            geometry: { type: "LineString", coordinates: route.geometry },
-          }
-        : EMPTY_FC
-    );
+    const map = mapRef.current;
+    if (!mapReady || !map || !route || route.geometry.length <= 1) return;
+    const polyline = L.polyline(
+      route.geometry.map((coords) => toLatLng(coords)),
+      {
+        pane: "routePane",
+        color: "#00f0ff",
+        weight: 4,
+        opacity: 0.95,
+        lineJoin: "round",
+        lineCap: "round",
+        className: "netnav-route-line",
+      }
+    ).addTo(map);
+    routeLayerRef.current = polyline;
+    return () => {
+      polyline.remove();
+      if (routeLayerRef.current === polyline) routeLayerRef.current = null;
+    };
   }, [route, mapReady]);
 
   // Sincroniza rascunho de polígono
   useEffect(() => {
-    if (!mapReady || !mapRef.current) return;
-    const src = mapRef.current.getSource("draft") as maplibregl.GeoJSONSource | undefined;
-    const points = [...drawnPoints, drawnPoints[0]].filter(Boolean) as LngLat[];
-    src?.setData(
-      points.length >= 2
-        ? {
-            type: "FeatureCollection",
-            features: [
-              {
-                type: "Feature",
-                properties: {},
-                geometry: { type: "LineString", coordinates: points },
-              },
-              {
-                type: "Feature",
-                properties: {},
-                geometry: { type: "MultiPoint", coordinates: drawnPoints },
-              },
-            ],
-          }
-        : EMPTY_FC
-    );
+    const map = mapRef.current;
+    if (!mapReady || !map || drawnPoints.length === 0) return;
+    const group = L.layerGroup();
+    const latlngs = drawnPoints.map((coords) => toLatLng(coords));
+    const ring = [...latlngs, latlngs[0]];
+    L.polyline(ring, {
+      pane: "draftPane",
+      color: "#fcee0a",
+      weight: 2,
+      dashArray: "4 4",
+    }).addTo(group);
+    for (const point of latlngs) {
+      L.circleMarker(point, {
+        pane: "draftPane",
+        radius: 4,
+        color: "#fcee0a",
+        fillColor: "#fcee0a",
+        fillOpacity: 1,
+        weight: 1,
+      }).addTo(group);
+    }
+    group.addTo(map);
+    return () => {
+      group.remove();
+    };
   }, [drawnPoints, mapReady]);
 
   // Marcadores de origem/destino
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    waypointMarkersRef.current.forEach((m) => m.remove());
-    waypointMarkersRef.current = [];
+    const markers: L.Marker[] = [];
+    const makeIcon = (kind: "origin" | "destination") =>
+      L.divIcon({
+        className: "",
+        html: makeWaypointElement(kind),
+        iconSize: [0, 0],
+      });
     if (origin) {
-      waypointMarkersRef.current.push(
-        new maplibregl.Marker({ element: makeWaypointElement("origin"), anchor: "bottom" })
-          .setLngLat(origin.coords)
-          .addTo(map)
+      markers.push(
+        L.marker(toLatLng(origin.coords), {
+          icon: makeIcon("origin"),
+          interactive: false,
+          keyboard: false,
+        }).addTo(map)
       );
     }
     if (destination) {
-      waypointMarkersRef.current.push(
-        new maplibregl.Marker({ element: makeWaypointElement("destination"), anchor: "bottom" })
-          .setLngLat(destination.coords)
-          .addTo(map)
+      markers.push(
+        L.marker(toLatLng(destination.coords), {
+          icon: makeIcon("destination"),
+          interactive: false,
+          keyboard: false,
+        }).addTo(map)
       );
     }
     return () => {
-      waypointMarkersRef.current.forEach((m) => m.remove());
-      waypointMarkersRef.current = [];
+      markers.forEach((m) => m.remove());
     };
   }, [origin, destination, mapReady]);
 
@@ -462,30 +406,34 @@ export function NetnavModule() {
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;
-    missionMarkersRef.current.forEach((m) => m.remove());
-    missionMarkersRef.current = [];
+    const markers: L.Marker[] = [];
     const missions = (session?.missions ?? []).filter(
       (m) => m.kind === "mapa" && m.status !== "concluida" && m.coords && isInMetroRange(m.coords)
     );
     for (const mission of missions) {
-      const el = makeMissionElement(mission);
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
+      const marker = L.marker(toLatLng(mission.coords!), {
+        icon: L.divIcon({
+          className: "",
+          html: makeMissionElement(mission),
+          iconSize: [0, 0],
+        }),
+        keyboard: false,
+        riseOnHover: true,
+      }).addTo(map);
+      marker.on("click", (ev: L.LeafletMouseEvent) => {
+        if (ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
         setSelectedMission(mission);
         setRouteOpen(false);
         setSelectedTerritory(null);
       });
-      missionMarkersRef.current.push(
-        new maplibregl.Marker({ element: el, anchor: "bottom" })
-          .setLngLat(mission.coords!)
-          .addTo(map)
-      );
+      markers.push(marker);
     }
+    missionMarkersRef.current = markers;
     setSelectedMission((prev) =>
       prev && !missions.some((m) => m.id === prev.id) ? null : prev
     );
     return () => {
-      missionMarkersRef.current.forEach((m) => m.remove());
+      markers.forEach((m) => m.remove());
       missionMarkersRef.current = [];
     };
   }, [session?.missions, mapReady]);
@@ -540,7 +488,7 @@ export function NetnavModule() {
   // Integração com "LOCALIZAR NO NETNAV" (GIGS)
   useEffect(() => {
     if (!focusTarget || !mapReady) return;
-    mapRef.current?.flyTo({ center: focusTarget.coords, zoom: 14, duration: 700 });
+    mapRef.current?.flyTo(toLatLng(focusTarget.coords), 14, { duration: 0.8 });
     const target: Waypoint = { coords: focusTarget.coords, label: focusTarget.label };
     setDestination(target);
     setRouteOpen(true);
@@ -577,9 +525,8 @@ export function NetnavModule() {
     return false;
   };
 
-  // Handler de clique sempre atualizado (evita closures obsoletas do MapLibre)
-  clickHandlerRef.current = (coords, mode, point) => {
-    const map = mapRef.current;
+  // Handler de clique sempre atualizado (evita closures obsoletas do Leaflet)
+  clickHandlerRef.current = (coords, mode) => {
     if (mode !== "none" && !warnOutOfRange(coords)) return;
     if (missionCoordPick) {
       completeMissionCoordPick(coords);
@@ -600,17 +547,7 @@ export function NetnavModule() {
       selectAs(wp, mode === "pick-origin" ? "origin" : "destination");
       return;
     }
-    if (map && showTerritories) {
-      const hits = map.queryRenderedFeatures(point, { layers: ["territories-fill"] });
-      const id = hits[0]?.properties?.id as string | undefined;
-      const territory = state.territories.find((t) => t.id === id);
-      if (territory) {
-        setSelectedTerritory(territory);
-        setSelectedMission(null);
-        setRouteOpen(false);
-        return;
-      }
-    }
+    // Cliques em territórios/missões tratam stopPropagation nos próprios layers.
     setSelectedTerritory(null);
     setSelectedMission(null);
   };
@@ -661,7 +598,12 @@ export function NetnavModule() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[var(--cp-bg)]">
-      <div ref={containerRef} className="absolute inset-0" />
+      <div
+        ref={containerRef}
+        className={`netnav-map absolute inset-0 z-0 ${
+          clickMode !== "none" || missionCoordPick ? "cursor-crosshair" : ""
+        }`}
+      />
 
       {/* BARRA SUPERIOR DO MAPA */}
       <div className="pointer-events-none absolute inset-x-2 top-2 z-10 space-y-2">

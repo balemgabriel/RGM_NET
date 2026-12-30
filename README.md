@@ -4,7 +4,7 @@ Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropol
 
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-- MapLibre GL JS (estilo base OpenFreeMap estilizado em tons de vermelho: ruas e contorno das casas) + OSRM (rotas) + Nominatim (busca restrita ao RS)
+- Leaflet + tiles raster CARTO Dark (sem rótulos/POIs) estilizados em tons de vermelho via CSS, com máscara de range em GeoJSON (sem WebGL/worker) + OSRM (rotas) + Nominatim (busca restrita ao RS)
 - Persistência do estado em `localStorage` com exportação/importação de JSON
 - Sessões do Canal em `localStorage` + identidade por aba em `sessionStorage` + sincronização via `BroadcastChannel`
 - Tipografia: **Rajdhani Bold (700)** para títulos e **Rajdhani Regular (400)** para corpo (arquivos em `public/fonts/`)
@@ -22,8 +22,8 @@ O projeto é detectado automaticamente pela Vercel como Next.js (`vercel.json` i
 npm run build
 npm run start
 ```
-- Script `postinstall` copia o worker ESM do MapLibre para `public/maplibre-gl-worker.mjs`.
-- Sem variáveis de ambiente obrigatórias; mapa, rotas e busca usam serviços públicos.
+- Sem variáveis de ambiente obrigatórias; mapa (CARTO/OSM), rotas (OSRM) e busca (Nominatim) usam serviços públicos.
+- Os tiles raster carregam como imagens comuns, sem WebGL ou worker, garantindo o mapa aberto imediatamente ao entrar no `NETNAV`.
 
 ## Módulos
 - `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa base restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba) com ruas e formatos das casas em tons de vermelho (sem POIs), camada opcional de territórios, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.

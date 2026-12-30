@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "maplibre-gl/dist/maplibre-gl.css";
+@import "leaflet/dist/leaflet.css";
 
 @font-face {
   font-family: "Rajdhani";
@@ -294,39 +294,54 @@ select.hud-input option {
   }
 }
 
-/* MapLibre HUD skin */
-.maplibregl-ctrl-group {
-  background: rgba(17, 19, 28, 0.92) !important;
+/* Leaflet HUD skin + estilização vermelha dos tiles (CARTO dark sem rótulos) */
+.netnav-map.leaflet-container {
+  background: #08090d;
+  font-family: var(--font-body);
+  outline: none;
+}
+
+.netnav-map .leaflet-tile-pane {
+  filter: grayscale(1) contrast(1.25) brightness(0.95) sepia(1)
+    hue-rotate(-55deg) saturate(9) brightness(1.1);
+}
+
+.netnav-map.cursor-crosshair,
+.netnav-map.cursor-crosshair .leaflet-interactive {
+  cursor: crosshair !important;
+}
+
+.netnav-map .leaflet-control-zoom {
   border: 1px solid var(--cp-line) !important;
-  border-radius: 0 !important;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.55);
 }
 
-.maplibregl-ctrl-group button {
-  border-radius: 0 !important;
+.netnav-map .leaflet-control-zoom a {
+  background: rgba(17, 19, 28, 0.92) !important;
   color: var(--cp-text) !important;
+  border-bottom-color: var(--cp-line) !important;
+  border-radius: 0 !important;
+  font-family: var(--font-title);
+  font-weight: 700;
 }
 
-.maplibregl-ctrl-attrib {
-  background: rgba(8, 9, 13, 0.75) !important;
+.netnav-map .leaflet-control-zoom a:hover {
+  background: rgba(255, 0, 60, 0.18) !important;
+  color: var(--cp-red) !important;
+}
+
+.netnav-map .leaflet-control-attribution {
+  background: rgba(8, 9, 13, 0.78) !important;
   color: var(--cp-dim) !important;
-  font-size: 10px !important;
+  font-size: 9px !important;
 }
 
-.maplibregl-popup-content {
-  background: var(--cp-surface) !important;
-  color: var(--cp-text) !important;
-  border: 1px solid var(--cp-cyan) !important;
-  border-radius: 0 !important;
-  box-shadow: 0 0 24px rgba(0, 240, 255, 0.12) !important;
-  padding: 10px 12px !important;
+.netnav-map .leaflet-control-attribution a {
+  color: var(--cp-red) !important;
 }
 
-.maplibregl-popup-tip {
-  border-top-color: var(--cp-cyan) !important;
-}
-
-.maplibregl-popup-close-button {
-  color: var(--cp-cyan) !important;
+.netnav-route-line {
+  filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.85));
 }
 
 /* Custom scrollbars */
