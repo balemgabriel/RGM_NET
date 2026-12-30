@@ -4,7 +4,7 @@ Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropol
 
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-- Leaflet + tiles raster Esri World Dark Gray Base (sem rótulos/POIs, sem API key) estilizados em tons de vermelho via CSS, com máscara de range em GeoJSON (sem WebGL/worker) + OSRM (rotas) + Nominatim (busca restrita ao RS)
+- MapLibre GL JS com **estilo vetorial próprio em código** (MapLibre Style Spec em tons de vermelho, sem estilo remoto e sem API key) sobre tiles vetoriais OpenFreeMap/OpenMapTiles + OSRM (rotas) + Nominatim (busca restrita ao RS)
 - Persistência do estado em `localStorage` com exportação/importação de JSON
 - Sessões do Canal em `localStorage` + identidade por aba em `sessionStorage` + sincronização via `BroadcastChannel`
 - Tipografia: **Rajdhani Bold (700)** para títulos e **Rajdhani Regular (400)** para corpo (arquivos em `public/fonts/`)
@@ -22,11 +22,12 @@ O projeto é detectado automaticamente pela Vercel como Next.js (`vercel.json` i
 npm run build
 npm run start
 ```
-- Sem variáveis de ambiente obrigatórias; mapa (Esri), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API.
-- Os tiles raster carregam como imagens comuns, sem WebGL ou worker, garantindo o mapa aberto imediatamente ao entrar no `NETNAV`.
+- Script `postinstall` copia o worker ESM do MapLibre para `public/maplibre-gl-worker.mjs`.
+- Sem variáveis de ambiente obrigatórias; mapa vetorial (OpenFreeMap/OpenMapTiles), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API.
+- O estilo é definido localmente em `src/modules/Netnav.tsx` (`RED_MAP_STYLE`) e carregado como blob URL, sem depender do estilo remoto do provedor.
 
 ## Módulos
-- `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa base restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba) com ruas e formatos das casas em tons de vermelho (sem POIs), camada opcional de territórios, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.
+- `NETNAV`: abre com o mapa em destaque (sem painel sobreposto); botão `ROTA` (clicável com o mapa aberto) abre o painel de rotas (A pé / Carro-Moto / Transporte Corp) e busca de endereço no RS. Mapa vetorial nativo (nítido em qualquer zoom) restrito aos 5 municípios do range (POA, Viamão, Canoas, Alvorada e Guaíba), com estilo próprio em tons de vermelho: água escura, construções em vinho, malha viária hierárquica vermelha, rótulos de bairro e de vias (sem POIs/ícones do provedor), camada opcional de territórios, alerta de zonas com ameaça ≥ 4, missões do Canal marcadas no mapa e ferramenta do Mestre para desenhar territórios.
 - `CANAL`: sessão narrada pelo host via código de 6 caracteres, entrada de jogadores pelo código, missões de mapa / gigs para outros agentes / gigs próprios — apenas flavor e posicionamento, sem rolagem de dados.
 - `GIGS`: contratos com status, ameaça, Eddies, coordenadas de destino (lng, lat) e integração "LOCALIZAR NO NETNAV".
 - `FICHA`: ficha configurável (`systemSchema`), recursos segmentados, atributos/perícias, rolador d10, cibernéticos e inventário.

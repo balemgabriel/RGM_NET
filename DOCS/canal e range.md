@@ -58,7 +58,7 @@ Arquivo de dados: `src/data/metro-range.ts`.
 - **Missões do Canal:** coordenadas de missões do tipo `mapa` só são aceitas dentro do range.
 
 ## 3. Inicialização do mapa
-- O `NETNAV` usa **Leaflet** com tiles raster `Esri World Dark Gray Base` (sem rótulos, sem API key) — sem WebGL e sem worker — carregando ruas e construções como imagens comuns.
-- A estilização vermelha é aplicada por filtro CSS na `.leaflet-tile-pane` (`grayscale` + `sepia` + `hue-rotate` + `saturate`).
-- A máscara de range e os contornos das 5 cidades são camadas GeoJSON do Leaflet (pane `rangePane`), acima dos tiles e abaixo de territórios, rotas, rascunho e marcadores.
-- `maxBounds` + `maxBoundsViscosity: 1.0` limitam a navegação à Região Metropolitana; `ResizeObserver`, `invalidateSize()` e `visibilitychange` mantêm o tamanho sincronizado.
+- O `NETNAV` usa **MapLibre GL JS** com um **estilo vetorial próprio** (`RED_MAP_STYLE`, MapLibre Style Spec) desenhado em código em tons de vermelho — sem estilo remoto, sem filtro CSS e sem API key.
+- Fonte vetorial: OpenFreeMap (`https://tiles.openfreemap.org/planet`, schema OpenMapTiles). O estilo define fundo, água, parques, construções, malha viária hierárquica com casings, rótulos de bairro/via, máscara de range, contornos das 5 cidades, territórios, rota e rascunho.
+- O JSON do estilo é carregado via blob URL local, e o setup roda em `style.load` (independente de `requestAnimationFrame`/tiles), com `ResizeObserver` e `visibilitychange` mantendo o tamanho sincronizado.
+- O worker ESM do MapLibre é copiado pelo `postinstall` para `public/maplibre-gl-worker.mjs`; `maxBounds` limita a câmera à Região Metropolitana.
