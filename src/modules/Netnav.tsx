@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { HudPanel } from "@/components/HudPanel";
-import { SegmentedBar } from "@/components/SegmentedBar";
 import { useAgent } from "@/context/AgentContext";
 import { useCanal } from "@/context/CanalContext";
 import {
@@ -31,7 +30,7 @@ import {
   metroCityAt,
 } from "@/data/metro-range";
 import { haversineKm, routeCrossesTerritories } from "@/lib/geo";
-import type { RouteInfo, Territory, TravelMode } from "@/types/map";
+import type { RouteInfo, TravelMode } from "@/types/map";
 import type { CanalMission } from "@/types/session";
 
 const CENTER: [number, number] = [-51.2177, -30.0346];
@@ -446,7 +445,6 @@ export function NetnavModule() {
     focusTarget,
     clearFocusTarget,
     saveTerritory,
-    deleteTerritory,
   } = useAgent();
   const {
     session,
@@ -463,13 +461,10 @@ export function NetnavModule() {
   const missionMarkersRef = useRef<maplibregl.Marker[]>([]);
   const clickModeRef = useRef<ClickMode>("none");
   const drawnPointsRef = useRef<LngLat[]>([]);
-  const clickHandlerRef = useRef<
-    (coords: LngLat, mode: ClickMode, point: maplibregl.PointLike) => void
-  >(() => {});
+  const clickHandlerRef = useRef<(coords: LngLat, mode: ClickMode) => void>(() => {});
 
   const [mapReady, setMapReady] = useState(false);
   const [showTerritories, setShowTerritories] = useState(true);
-  const [selectedTerritory, setSelectedTerritory] = useState<Territory | null>(null);
   const [routeOpen, setRouteOpen] = useState(false);
   const [routeMinimized, setRouteMinimized] = useState(false);
   const [origin, setOrigin] = useState<Waypoint | null>(null);
@@ -601,8 +596,7 @@ export function NetnavModule() {
     map.on("click", (event) => {
       clickHandlerRef.current(
         [event.lngLat.lng, event.lngLat.lat],
-        clickModeRef.current,
-        event.point
+        clickModeRef.current
       );
     });
 
@@ -751,7 +745,6 @@ export function NetnavModule() {
         ev.stopPropagation();
         setSelectedMission(mission);
         setRouteOpen(false);
-        setSelectedTerritory(null);
       });
       missionMarkersRef.current.push(
         new maplibregl.Marker({ element: el, anchor: "bottom" })
@@ -778,7 +771,6 @@ export function NetnavModule() {
       setRouteLoading(true);
       setRouteError(null);
       setRouteOpen(true);
-      setSelectedTerritory(null);
       setSelectedMission(null);
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${from.coords[0]},${from.coords[1]};${to.coords[0]},${to.coords[1]}?overview=full&geometries=geojson`;
@@ -841,7 +833,6 @@ export function NetnavModule() {
       if (origin) void computeRoute(origin, wp, travelMode);
     }
     setRouteOpen(true);
-    setSelectedTerritory(null);
   };
 
   const changeMode = (mode: TravelMode) => {
@@ -857,8 +848,7 @@ export function NetnavModule() {
   };
 
   // Handler de clique sempre atualizado (evita closures obsoletas do MapLibre)
-  clickHandlerRef.current = (coords, mode, point) => {
-    const map = mapRef.current;
+  clickHandlerRef.current = (coords, mode) => {
     if (mode !== "none" && !warnOutOfRange(coords)) return;
     if (missionCoordPick) {
       completeMissionCoordPick(coords);
@@ -879,18 +869,6 @@ export function NetnavModule() {
       selectAs(wp, mode === "pick-origin" ? "origin" : "destination");
       return;
     }
-    if (map && showTerritories) {
-      const hits = map.queryRenderedFeatures(point, { layers: ["territories-fill"] });
-      const id = hits[0]?.properties?.id as string | undefined;
-      const territory = state.territories.find((t) => t.id === id);
-      if (territory) {
-        setSelectedTerritory(territory);
-        setSelectedMission(null);
-        setRouteOpen(false);
-        return;
-      }
-    }
-    setSelectedTerritory(null);
     setSelectedMission(null);
   };
 
@@ -1025,7 +1003,6 @@ export function NetnavModule() {
                 const nextOpen = !routeOpen;
                 setRouteOpen(nextOpen);
                 if (nextOpen) setRouteMinimized(false);
-                setSelectedTerritory(null);
                 setSelectedMission(null);
               }}
             >
@@ -1113,7 +1090,7 @@ export function NetnavModule() {
       </div>
 
       {/* PAINEL DE MISSÃO DO CANAL (FLAVOR ONLY) */}
-      {selectedMission && !routeOpen && !territoryForm && !selectedTerritory && (
+      {selectedMission && !routeOpen && !territoryForm && (
         <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
           <HudPanel brackets elevated label="// MISSÃO DO CANAL" code="FLAVOR.ONLY">
             <div className="p-3">
@@ -1160,59 +1137,6 @@ export function NetnavModule() {
                   FECHAR
                 </button>
               </div>
-            </div>
-          </HudPanel>
-        </div>
-      )}
-
-      {/* PAINEL DE TERRITÓRIO */}
-      {selectedTerritory && !routeOpen && !territoryForm && (
-        <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
-          <HudPanel brackets elevated label="// SCAN KIROSHI" code="POA-051">
-            <div className="p-3">
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <h2 className="hud-label text-base text-white">{selectedTerritory.nome}</h2>
-                <button
-                  type="button"
-                  className="text-[var(--cp-dim)] hover:text-white"
-                  onClick={() => setSelectedTerritory(null)}
-                  aria-label="Fechar painel"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <div className="mb-2 flex items-center justify-between text-xs">
-                <span className="hud-label" style={{ color: selectedTerritory.corHex }}>
-                  {selectedTerritory.faccao}
-                </span>
-                <span className="hud-label text-[var(--cp-yellow)]">
-                  AMEAÇA {selectedTerritory.nivelPerigo}/5
-                </span>
-              </div>
-              <SegmentedBar
-                value={selectedTerritory.controlePercentual}
-                max={100}
-                color="cyan"
-                segments={20}
-              />
-              <p className="my-2 text-xs text-[var(--cp-dim)] num">
-                CONTROLE: {selectedTerritory.controlePercentual}%
-              </p>
-              <p className="mb-3 text-sm text-[var(--cp-text)]/90">
-                {selectedTerritory.descricao}
-              </p>
-              {gmMode && (
-                <button
-                  type="button"
-                  className="hud-btn hud-btn-danger text-xs"
-                  onClick={() => {
-                    deleteTerritory(selectedTerritory.id);
-                    setSelectedTerritory(null);
-                  }}
-                >
-                  <Trash2 size={12} /> EXCLUIR TERRITÓRIO
-                </button>
-              )}
             </div>
           </HudPanel>
         </div>
