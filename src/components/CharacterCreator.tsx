@@ -217,6 +217,9 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
   if (budgets.generalRemaining < 0) {
     errors.push("Orçamento geral de equipamentos excedido.");
   }
+  if (derived.currentHumanity < 0) {
+    errors.push("Humanidade abaixo de zero (cyberpsychose): remova cibernética antes de finalizar.");
+  }
 
   const rollLifepath = () => {
     const next: Record<string, string> = { ...lifepath };

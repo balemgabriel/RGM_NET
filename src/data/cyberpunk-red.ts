@@ -626,12 +626,16 @@ export function computeDerivedStats(input: {
   const cyberware = input.cyberware ?? [];
   const installedWithHL = cyberware.filter((c) => (c.hl ?? 0) > 0);
   const borgwarePieces = installedWithHL.filter((c) => c.borgware);
+  // Regra oficial: cada peça com HL > 0 reduz o máximo em 2;
+  // borgware reduz em 4 (em vez de 2, não cumulativo).
   const maxHumanity = Math.max(
     0,
-    emp * 10 - installedWithHL.length * 2 - borgwarePieces.length * 4
+    emp * 10 -
+      (installedWithHL.length - borgwarePieces.length) * 2 -
+      borgwarePieces.length * 4
   );
-  const currentHumanity = Math.max(0, emp * 10 - humanityLoss);
-  const effectiveEmp = Math.floor(currentHumanity / 10);
+  const currentHumanity = emp * 10 - humanityLoss;
+  const effectiveEmp = Math.max(0, Math.floor(currentHumanity / 10));
 
   const armorPenalty = Math.max(
     0,
