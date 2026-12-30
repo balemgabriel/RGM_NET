@@ -10,12 +10,16 @@ export interface AttributeDef {
   id: string;
   label: string;
   code: string;
+  description?: string;
 }
 
 export interface SkillDef {
   id: string;
   label: string;
   attributeId: string;
+  x2?: boolean;
+  basic?: boolean;
+  specialization?: boolean;
 }
 
 export interface SystemSchema {
@@ -29,6 +33,8 @@ export interface Cyberware {
   slot: string;
   nome: string;
   descricao?: string;
+  hl?: number;
+  borgware?: boolean;
 }
 
 export interface InventoryItem {
@@ -37,6 +43,13 @@ export interface InventoryItem {
   peso: number;
   slots: number;
   municao?: number;
+  categoria?: string;
+  preco?: number;
+  descricao?: string;
+  sp?: number;
+  local?: string;
+  penalidade?: number;
+  fashionware?: boolean;
 }
 
 export interface RollEntry {
@@ -55,9 +68,18 @@ export interface CharacterSheet {
   nome: string;
   vulgo: string;
   role: string;
+  roleId?: string;
+  roleAbility?: string;
+  roleAbilityRank?: number;
+  creationMethod?: string;
   resources: SheetResource[];
   attributes: Record<string, number>;
   skills: Record<string, number>;
+  specializations?: Record<string, string>;
+  lifepath?: Record<string, string>;
+  humanityLoss?: number;
+  remainingEddies?: number;
+  remainingFashionEddies?: number;
   cyberware: Cyberware[];
   inventory: InventoryItem[];
   rollHistory: RollEntry[];

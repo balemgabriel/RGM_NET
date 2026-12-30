@@ -1,8 +1,9 @@
 import type { AgentState } from "@/types/state";
+import { CPR_ATTRIBUTES, CPR_SKILLS } from "./cyberpunk-red";
 import { METRO_BAIRRO_TERRITORIES } from "./bairro-territories";
 
 export const INITIAL_STATE: AgentState = {
-  version: 3,
+  version: 4,
   eddies: 2450,
   gameTime: "21:47",
   factions: [
@@ -99,47 +100,19 @@ export const INITIAL_STATE: AgentState = {
     },
   ],
   systemSchema: {
-    attributes: [
-      { id: "corpo", label: "Corpo", code: "COR" },
-      { id: "destreza", label: "Destreza", code: "DES" },
-      { id: "intelecto", label: "Intelecto", code: "INT" },
-      { id: "tecnia", label: "Tecnia", code: "TEC" },
-      { id: "frio", label: "Frio", code: "FRI" },
+    attributes: CPR_ATTRIBUTES,
+    skills: CPR_SKILLS,
+    cyberwareSlots: [
+      "Fashionware",
+      "Neuralware",
+      "Cyberoptics",
+      "Cyberaudio",
+      "Internal",
+      "External",
+      "Cyberlimbs",
+      "Borgware",
     ],
-    skills: [
-      { id: "combate", label: "Combate Corpo a Corpo", attributeId: "corpo" },
-      { id: "esquiva", label: "Esquiva / Reflejos", attributeId: "destreza" },
-      { id: "netrunning", label: "Netrunning", attributeId: "intelecto" },
-      { id: "manufatura", label: "Manufatura de Hardware", attributeId: "tecnia" },
-      { id: "negociacao", label: "Negociação", attributeId: "frio" },
-    ],
-    cyberwareSlots: ["Neural", "Óptico", "Braços", "Torso", "Pernas"],
   },
-  sheets: [
-    {
-      id: "sheet-01",
-      codigoAcesso: "AGENT-01",
-      nome: "V. Nogueira",
-      vulgo: "Sinal",
-      role: "Netrunner / Infiltrador",
-      resources: [
-        { id: "hp", label: "HP", value: 28, max: 35, color: "red" },
-        { id: "humanidade", label: "HUMANIDADE", value: 72, max: 100, color: "cyan" },
-        { id: "armadura", label: "ARMADURA", value: 12, max: 20, color: "yellow" },
-      ],
-      attributes: { corpo: 5, destreza: 7, intelecto: 9, tecnia: 8, frio: 6 },
-      skills: { combate: 2, esquiva: 4, netrunning: 6, manufatura: 3, negociacao: 2 },
-      cyberware: [
-        { id: "cw-1", slot: "Neural", nome: "Interface Kiroshi-Mk.II", descricao: "Acesso rápido a nós locais" },
-        { id: "cw-2", slot: "Óptico", nome: "Lentes de Varredura", descricao: "Marca rotas e ameaças" },
-      ],
-      inventory: [
-        { id: "inv-1", nome: "Cyberdeck Portátil", peso: 2.5, slots: 2 },
-        { id: "inv-2", nome: "Pistola Leve 9mm", peso: 1.8, slots: 1, municao: 24 },
-        { id: "inv-3", nome: "Kit de Primeiros Socorros", peso: 0.7, slots: 1 },
-      ],
-      rollHistory: [],
-    },
-  ],
-  activeSheetId: "sheet-01",
+  sheets: [],
+  activeSheetId: "",
 };
