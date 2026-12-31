@@ -1,10 +1,27 @@
 "use client";
 
-import { Briefcase, Crosshair, Plus, Trash2 } from "lucide-react";
+import { Briefcase, Check, Crosshair, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { HudPanel } from "@/components/HudPanel";
 import { useAgent } from "@/context/AgentContext";
+import { useCanal } from "@/context/CanalContext";
+import { poiIconMeta } from "@/data/canal-catalog";
 import type { Gig, GigStatus } from "@/types/gig";
+import type { CanalTrampoStatus } from "@/types/session";
+
+const CANAL_TRAMPO_LABEL: Record<CanalTrampoStatus, string> = {
+  disponivel: "DISPONÍVEL",
+  ativa: "ATIVA",
+  concluida: "CONCLUÍDA",
+  falha: "FALHA",
+};
+
+const CANAL_TRAMPO_COLOR: Record<CanalTrampoStatus, string> = {
+  disponivel: "var(--cp-cyan)",
+  ativa: "var(--cp-red)",
+  concluida: "#4ade80",
+  falha: "var(--cp-yellow)",
+};
 
 const STATUS_LABEL: Record<GigStatus, string> = {
   disponivel: "DISPONÍVEL",
@@ -43,9 +60,20 @@ function parseCoords(input: string): [number, number] | null {
 
 export function GigsModule() {
   const { state, gmMode, gotoCoords, saveGig, deleteGig } = useAgent();
+  const { session, isCanal, acceptTrampo, updateTrampoStatus } = useCanal();
   const [editing, setEditing] = useState<Gig | null>(null);
   const [coordsText, setCoordsText] = useState("");
   const [coordsError, setCoordsError] = useState<string | null>(null);
+
+  const canalTrampos = session?.trampos ?? [];
+  const canalPois = session?.pois ?? [];
+  const trampoCoordsOf = (poiId?: string, coords?: [number, number]) => {
+    if (poiId) {
+      const poi = canalPois.find((p) => p.id === poiId);
+      if (poi) return poi.coords;
+    }
+    return coords ?? null;
+  };
 
   const openEditor = (gig: Gig) => {
     setEditing(gig);
@@ -76,6 +104,139 @@ export function GigsModule() {
           </button>
         )}
       </div>
+
+      {session && (
+        <HudPanel
+          brackets
+          elevated
+          label={`// TRAMPOS DO CANAL · ${session.nome}`}
+          code={session.code}
+        >
+          <div className="space-y-2 p-3">
+            <p className="text-xs text-[var(--cp-dim)]">
+              {isCanal
+                ? "Você é o Canal: gerencie os trampos publicados (status e aceite dos agentes)."
+                : "Trampos oferecidos pelo Canal. Aceite um trampo disponível para assumi-lo."}
+            </p>
+            {canalTrampos.map((t) => {
+              const linkedPoi = t.poiId
+                ? canalPois.find((p) => p.id === t.poiId)
+                : undefined;
+              const coords = trampoCoordsOf(t.poiId, t.coords);
+              const acceptor = t.aceitoPor
+                ? session.players.find((p) => p.id === t.aceitoPor)
+                : undefined;
+              return (
+                <div key={t.id} className="border border-[var(--cp-line)] p-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h2 className="hud-label text-base leading-tight text-white">
+                        {t.titulo}
+                      </h2>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--cp-dim)]">
+                        <span className="num text-[var(--cp-red)]">
+                          €$ {t.pagamentoEddies.toLocaleString("pt-BR")}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          AMEAÇA:
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <span
+                              key={i}
+                              className="inline-block h-2 w-1.5"
+                              style={{
+                                backgroundColor:
+                                  i < t.nivelAmeaca
+                                    ? "var(--cp-yellow)"
+                                    : "rgba(255,255,255,0.12)",
+                              }}
+                            />
+                          ))}
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className="hud-tag shrink-0"
+                      style={{
+                        borderColor: CANAL_TRAMPO_COLOR[t.status],
+                        color: CANAL_TRAMPO_COLOR[t.status],
+                      }}
+                    >
+                      {CANAL_TRAMPO_LABEL[t.status]}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-sm leading-snug text-[var(--cp-text)]/90">
+                    {t.briefing}
+                  </p>
+                  <p className="mt-1 text-[10px] hud-label text-[var(--cp-dim)]">
+                    {linkedPoi ? (
+                      <>
+                        POI:{" "}
+                        <span style={{ color: poiIconMeta(linkedPoi.icone).cor }}>
+                          {poiIconMeta(linkedPoi.icone).simbolo} {linkedPoi.nome}
+                        </span>
+                      </>
+                    ) : coords ? (
+                      `LOCAL: ${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}`
+                    ) : (
+                      "SEM LOCAL NO MAPA"
+                    )}
+                    {acceptor ? ` · ACEITO POR ${acceptor.nome.toUpperCase()}` : ""}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {isCanal && (
+                      <select
+                        className="hud-input w-auto py-0.5 text-[10px]"
+                        value={t.status}
+                        onChange={(e) =>
+                          updateTrampoStatus(t.id, e.target.value as CanalTrampoStatus)
+                        }
+                        aria-label={`Status de ${t.titulo}`}
+                      >
+                        {(Object.keys(CANAL_TRAMPO_LABEL) as CanalTrampoStatus[]).map(
+                          (st) => (
+                            <option key={st} value={st}>
+                              {CANAL_TRAMPO_LABEL[st]}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    )}
+                    {!isCanal && t.status === "disponivel" && (
+                      <button
+                        type="button"
+                        className="hud-btn hud-btn-primary text-xs"
+                        onClick={() => acceptTrampo(t.id)}
+                      >
+                        <Check size={13} /> ACEITAR TRAMPO
+                      </button>
+                    )}
+                    {!isCanal && t.status === "ativa" && t.aceitoPor && (
+                      <span className="hud-tag text-[10px] text-[var(--cp-red)]">
+                        EM ANDAMENTO
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="hud-btn text-xs"
+                      disabled={!coords}
+                      onClick={() =>
+                        coords && gotoCoords(coords, t.titulo)
+                      }
+                    >
+                      <Crosshair size={13} /> VER NO MAPA
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {canalTrampos.length === 0 && (
+              <p className="py-3 text-center text-xs text-[var(--cp-dim)]">
+                O CANAL AINDA NÃO PUBLICOU TRAMPOS
+              </p>
+            )}
+          </div>
+        </HudPanel>
+      )}
 
       {editing && (
         <HudPanel brackets elevated label="// EDITOR DE CONTRATO (GM)" code="GIG.EDT">

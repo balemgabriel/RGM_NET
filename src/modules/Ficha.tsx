@@ -1,7 +1,7 @@
 "use client";
 
 import { Dices, Minus, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CharacterCreator } from "@/components/CharacterCreator";
 import { HudPanel } from "@/components/HudPanel";
 import { SegmentedBar } from "@/components/SegmentedBar";
@@ -36,8 +36,12 @@ function rollD10(): number {
 }
 
 export function FichaModule() {
-  const { state, gmMode, saveSheet, setActiveSheet } = useAgent();
+  const { state, gmMode, saveSheet, setActiveSheet, openCreatorNonce } = useAgent();
   const [creatorOpen, setCreatorOpen] = useState(false);
+
+  useEffect(() => {
+    if (openCreatorNonce > 0) setCreatorOpen(true);
+  }, [openCreatorNonce]);
   const [rollerTarget, setRollerTarget] = useState<{
     label: string;
     modifier: number;

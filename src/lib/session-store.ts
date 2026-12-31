@@ -26,14 +26,30 @@ function notify() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(LOCAL_EVENT));
 }
 
+/** Garante que sessões antigas (sem POIs/trampos/rotas) continuem funcionando. */
+export function normalizeSession(session: CanalSession): CanalSession {
+  return {
+    ...session,
+    players: session.players ?? [],
+    missions: session.missions ?? [],
+    pois: session.pois ?? [],
+    trampos: session.trampos ?? [],
+    routes: session.routes ?? [],
+  };
+}
+
 export function readSessions(): SessionsMap {
   if (typeof window === "undefined") return {};
   try {
     const raw = window.localStorage.getItem(SESSIONS_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : {};
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as SessionsMap)
-      : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const map = parsed as SessionsMap;
+    const normalized: SessionsMap = {};
+    for (const [code, session] of Object.entries(map)) {
+      if (session && typeof session === "object") normalized[code] = normalizeSession(session);
+    }
+    return normalized;
   } catch {
     return {};
   }
@@ -117,6 +133,9 @@ export function createSession(
     canalPlayerId: host.id,
     players: [host],
     missions: [],
+    pois: [],
+    trampos: [],
+    routes: [],
     createdAt: now,
     updatedAt: now,
   };
@@ -149,32 +168,44 @@ export function leaveSession(): void {
 
 export function updateSession(session: CanalSession): void {
   const sessions = readSessions();
-  sessions[session.code] = { ...session, updatedAt: Date.now() };
+  sessions[session.code] = { ...normalizeSession(session), updatedAt: Date.now() };
   writeSessions(sessions);
+}
+
+/** Atualiza uma sessão a partir do estado mais recente salvo no localStorage. */
+export function mutateSessionInStore(
+  code: string,
+  updater: (session: CanalSession) => CanalSession
+): CanalSession | null {
+  const sessions = readSessions();
+  const current = sessions[code];
+  if (!current) return null;
+  const next = normalizeSession(updater(normalizeSession(current)));
+  if (!next.code) next.code = code;
+  next.updatedAt = Date.now();
+  sessions[code] = next;
+  writeSessions(sessions);
+  return next;
 }
 
 export function upsertMissionInStore(
   code: string,
   mission: CanalMission
 ): void {
-  const sessions = readSessions();
-  const session = sessions[code];
-  if (!session) return;
-  const exists = session.missions.some((m) => m.id === mission.id);
-  updateSession({
-    ...session,
-    missions: exists
-      ? session.missions.map((m) => (m.id === mission.id ? mission : m))
-      : [...session.missions, mission],
+  mutateSessionInStore(code, (session) => {
+    const exists = session.missions.some((m) => m.id === mission.id);
+    return {
+      ...session,
+      missions: exists
+        ? session.missions.map((m) => (m.id === mission.id ? mission : m))
+        : [...session.missions, mission],
+    };
   });
 }
 
 export function deleteMissionFromStore(code: string, missionId: string): void {
-  const sessions = readSessions();
-  const session = sessions[code];
-  if (!session) return;
-  updateSession({
+  mutateSessionInStore(code, (session) => ({
     ...session,
     missions: session.missions.filter((m) => m.id !== missionId),
-  });
+  }));
 }

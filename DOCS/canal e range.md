@@ -5,24 +5,41 @@
 ## 1. Sessão do Canal
 
 ### Papéis
-- **Canal (host):** cria a sessão, recebe o código, gerencia missões e altera status.
-- **Agente (jogador):** entra na sessão usando o código do Canal e recebe as missões publicadas.
+- **Canal (host):** cria a sessão, recebe o código, publica trampos disponíveis, cadastra POIs no mapa, vincula trampos a POIs, desenha rotas de polícia/vigilantes/caravanas, gerencia missões e altera status.
+- **Agente (jogador):** entra na sessão usando o código do Canal, visualiza trampos/POIs/rotas/missões e aceita trampos disponíveis.
 
 ### Fluxo
-1. O Canal abre o painel `CANAL` no header, informa o nome do Canal e o nome do agente host e gera um código de 6 caracteres (alfabeto sem caracteres ambíguos, ex.: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`).
+1. O Canal abre o menu principal (`CANAL // CRIAR SESSÃO`) ou o painel `CANAL` no header, informa o nome do Canal e o nome do agente host e gera um código de 6 caracteres (alfabeto sem caracteres ambíguos, ex.: `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`).
 2. O código é copiado ou compartilhado com os jogadores.
-3. Cada jogador escolhe **ENTRAR COM CÓDIGO**, informa o código e seu nome de agente.
-4. O painel exibe o código da sessão, os agentes conectados e as missões pertinentes ao papel.
+3. Cada jogador escolhe **ENTRAR EM SESSÃO** / **ENTRAR COM CÓDIGO**, informa o código e seu nome de agente.
+4. O painel exibe o código da sessão, os agentes conectados e as abas `TRAMPOS`, `POIs`, `ROTAS` e `MISSÕES`.
 
 ### Persistência e sincronização
 | Dado | Onde fica | Chave |
 | --- | --- | --- |
-| Sessões (jogadores, missões, status) | `localStorage` | `rgm_net_canal_sessions_v1` |
+| Sessões (jogadores, missões, trampos, POIs, rotas, status) | `localStorage` | `rgm_net_canal_sessions_v1` |
 | Identidade ativa da aba (código + id do jogador) | `sessionStorage` | `rgm_net_canal_active_v1` |
 
 - A identidade por aba permite testar Canal e jogador na mesma máquina em abas diferentes.
 - A sincronização entre abas usa `BroadcastChannel` (`rgm_net_canal_sync`), o evento `storage` e um evento local (`rgm_net_canal_updated`).
 - O armazenamento é local ao navegador/dispositivo. Sincronização entre dispositivos exige backend futuro.
+
+### Trampos do Canal
+- Criados pelo Canal na aba `TRAMPOS` do painel do Canal: título, briefing, pagamento em Eddies, nível de ameaça (1–5), status (`disponivel`, `ativa`, `concluida`, `falha`), POI vinculado opcional e coordenadas opcionais (clique no mapa ou `lng, lat`) quando não há POI.
+- Trampos vinculados a um POI herdam a posição do POI e aparecem no card do POI no `NETNAV`; trampos sem POI e com coordenadas ganham marcador próprio `€$ título`.
+- Jogadores aceitam um trampo `disponivel` (`ACEITAR TRAMPO` no painel do Canal, no card do POI/trampo no mapa ou na seção `TRAMPOS DO CANAL` da aba `TRAMPOS`), mudando o status para `ativa` e registrando `aceitoPor`.
+- O Canal pode alterar o status de qualquer trampo a qualquer momento.
+
+### POIs do Canal
+- Criados pelo Canal na aba `POIs`: nome, descrição, ícone (11 opções em `src/data/canal-catalog.ts` com símbolo e cor próprios) e coordenadas dentro do range (clique no mapa via `MAPA` ou `lng, lat`).
+- No `NETNAV`, cada POI é um marcador com símbolo colorido e nome; ao clicar abre o card `POI DO CANAL` com descrição, trampos vinculados (briefing, €$, ameaça, status) e ação de aceitar trampo.
+- Excluir um POI desvincula (`poiId` indefinido) os trampos ligados a ele, mantendo os trampos.
+
+### Rotas do Canal
+- Criadas pelo Canal na aba `ROTAS`: nome, tipo (`policia`, `vigilante`, `caravana` — com cor, símbolo e descrição próprios) e descrição opcional.
+- O Canal clica em `DESENHAR NO MAPA` e marca os pontos no `NETNAV` (mínimo 2). O banner de traçado mostra a contagem de pontos e oferece `DESFAZER`, `FINALIZAR` e `CANCELAR`; o rascunho aparece como linha tracejada ciano com vértices.
+- Rotas são renderizadas no `NETNAV` por cor do tipo; rotas inativas ficam esmaecidas e sem rótulo. Rotas ativas exibem um rótulo clicável (símbolo + nome) no ponto médio que abre o card `ROTA DO CANAL`.
+- O Canal pode ativar/desativar ou excluir rotas; jogadores apenas visualizam.
 
 ### Missões (flavor only)
 Sem rolagem de dados; apenas narrativa e posicionamento.

@@ -6,12 +6,15 @@ import {
   Briefcase,
   Download,
   Lock,
+  LogIn,
   Map as MapIcon,
+  Menu,
   Radio,
   RotateCcw,
   ShieldAlert,
   Upload,
   UserRound,
+  X,
 } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { useAgent } from "@/context/AgentContext";
@@ -55,9 +58,11 @@ export function AgentShell() {
     exportJson,
     importJson,
     resetState,
+    requestOpenCreator,
   } = useAgent();
   const { session, canalOpen, setCanalOpen } = useCanal();
 
+  const [homeOpen, setHomeOpen] = useState(true);
   const [pinModal, setPinModal] = useState(false);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState(false);
@@ -103,6 +108,15 @@ export function AgentShell() {
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 space-y-1.5 px-2 pt-2">
         <div className="pointer-events-auto flex items-center justify-between gap-2 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] px-2.5 py-1.5 backdrop-blur-md">
           <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setHomeOpen(true)}
+              className="flex h-7 w-7 shrink-0 items-center justify-center border border-[var(--cp-line)] text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)]"
+              aria-label="Abrir menu principal"
+              title="Menu principal"
+            >
+              <Menu size={14} />
+            </button>
             <span className="hud-label hidden text-base leading-none tracking-[0.14em] text-[var(--cp-red)] sm:inline">
               RGM<span className="text-[var(--cp-yellow)]">_</span>NET
             </span>
@@ -304,6 +318,144 @@ export function AgentShell() {
               <button type="button" className="hud-btn" onClick={() => setPinModal(false)}>
                 CANCELAR
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MENU PRINCIPAL */}
+      {homeOpen && (
+        <div className="absolute inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-sm sm:items-center">
+          <div className="my-auto w-full max-w-lg border border-[var(--cp-red)]/60 bg-[rgba(8,9,13,0.97)] shadow-[0_0_40px_rgba(255,0,60,0.25)]">
+            <div className="flex items-start justify-between gap-2 border-b border-[var(--cp-line)] px-4 py-3">
+              <div>
+                <p className="hud-label text-[10px] tracking-[0.25em] text-[var(--cp-dim)]">
+                  CYBERPUNK RED // AGENT OS
+                </p>
+                <h1 className="hud-label text-3xl leading-none tracking-[0.12em] text-[var(--cp-red)]">
+                  RGM<span className="text-[var(--cp-yellow)]">_</span>NET
+                </h1>
+                <p className="mt-1 text-xs text-[var(--cp-dim)]">
+                  Porto Alegre · Viamão · Canoas · Alvorada · Guaíba
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHomeOpen(false)}
+                className="flex h-7 w-7 items-center justify-center border border-[var(--cp-line)] text-[var(--cp-dim)] hover:border-[var(--cp-cyan)] hover:text-[var(--cp-cyan)]"
+                aria-label="Fechar menu e continuar"
+                title="Continuar no mapa"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            <div className="space-y-3 p-4">
+              <div className="flex flex-wrap gap-1.5 text-[10px] hud-label">
+                <span className="border border-[var(--cp-line)] px-2 py-1 text-[var(--cp-dim)]">
+                  AGENTE:{" "}
+                  <b className="text-[var(--cp-text)]">
+                    {(() => {
+                      const sheet =
+                        state.sheets.find((s) => s.id === state.activeSheetId) ??
+                        state.sheets[0];
+                      return sheet ? `${sheet.vulgo} · ${sheet.role}` : "NENHUM";
+                    })()}
+                  </b>
+                </span>
+                <span className="border border-[var(--cp-line)] px-2 py-1 text-[var(--cp-dim)]">
+                  CANAL:{" "}
+                  <b className={session ? "text-[var(--cp-red)]" : "text-[var(--cp-text)]"}>
+                    {session ? `${session.code} · ${session.nome}` : "SEM SESSÃO"}
+                  </b>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  className="flex items-center gap-3 border border-[var(--cp-red)]/60 bg-[rgba(255,0,60,0.06)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-red)] hover:bg-[rgba(255,0,60,0.14)]"
+                  onClick={() => {
+                    setHomeOpen(false);
+                    setTab("NETNAV");
+                  }}
+                >
+                  <MapIcon size={22} className="shrink-0 text-[var(--cp-red)]" />
+                  <span className="min-w-0">
+                    <span className="hud-label block text-sm text-white">
+                      ABRIR NETNAV // MAPA
+                    </span>
+                    <span className="block text-[11px] text-[var(--cp-dim)]">
+                      Mapa interativo POA-METRO, territórios, rotas, POIs e missões do Canal.
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="flex items-center gap-3 border border-[var(--cp-line)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-cyan)] hover:bg-[rgba(0,240,255,0.06)]"
+                  onClick={() => {
+                    setHomeOpen(false);
+                    setTab("FICHA");
+                    requestOpenCreator();
+                  }}
+                >
+                  <UserRound size={22} className="shrink-0 text-[var(--cp-cyan)]" />
+                  <span className="min-w-0">
+                    <span className="hud-label block text-sm text-white">
+                      CRIAR PERSONAGEM
+                    </span>
+                    <span className="block text-[11px] text-[var(--cp-dim)]">
+                      Criador Cyberpunk RED: Complete Package, Edgerunner ou Streetrat, loja e
+                      ficha completa.
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="flex items-center gap-3 border border-[var(--cp-line)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-red)] hover:bg-[rgba(255,0,60,0.08)]"
+                  onClick={() => {
+                    setHomeOpen(false);
+                    setCanalOpen(true);
+                  }}
+                >
+                  <Radio size={22} className="shrink-0 text-[var(--cp-red)]" />
+                  <span className="min-w-0">
+                    <span className="hud-label block text-sm text-white">
+                      CANAL // CRIAR SESSÃO
+                    </span>
+                    <span className="block text-[11px] text-[var(--cp-dim)]">
+                      Seja o Canal: crie a sessão, gere o código, publique trampos, POIs e rotas.
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="flex items-center gap-3 border border-[var(--cp-line)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-cyan)] hover:bg-[rgba(0,240,255,0.06)]"
+                  onClick={() => {
+                    setHomeOpen(false);
+                    setCanalOpen(true);
+                  }}
+                >
+                  <LogIn size={22} className="shrink-0 text-[var(--cp-cyan)]" />
+                  <span className="min-w-0">
+                    <span className="hud-label block text-sm text-white">
+                      {session ? "ABRIR CANAL DA SESSÃO" : "ENTRAR EM SESSÃO"}
+                    </span>
+                    <span className="block text-[11px] text-[var(--cp-dim)]">
+                      {session
+                        ? `Sessão ativa ${session.code} — abra o painel do Canal.`
+                        : "Entre com o código de 6 caracteres de um Canal ou crie a sua sessão."}
+                    </span>
+                  </span>
+                </button>
+              </div>
+
+              <p className="text-center text-[10px] text-[var(--cp-dim)]">
+                // DADOS SALVOS LOCALMENTE NESTE NAVEGADOR
+              </p>
             </div>
           </div>
         </div>

@@ -36,6 +36,8 @@ interface AgentContextValue {
   deleteGig: (id: string) => void;
   saveSheet: (sheet: CharacterSheet) => void;
   setActiveSheet: (id: string) => void;
+  openCreatorNonce: number;
+  requestOpenCreator: () => void;
   exportJson: (filename: string, data?: unknown) => void;
   importJson: (raw: string) => boolean;
   resetState: () => void;
@@ -52,6 +54,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     coords: [number, number];
     label: string;
   } | null>(null);
+  const [openCreatorNonce, setOpenCreatorNonce] = useState(0);
 
   useEffect(() => {
     setState(loadState());
@@ -136,6 +139,10 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, activeSheetId: id }));
   }, []);
 
+  const requestOpenCreator = useCallback(() => {
+    setOpenCreatorNonce((n) => n + 1);
+  }, []);
+
   const exportJson = useCallback((filename: string, data?: unknown) => {
     downloadJson(filename, data ?? state);
   }, [state]);
@@ -174,6 +181,8 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         deleteGig,
         saveSheet,
         setActiveSheet,
+        openCreatorNonce,
+        requestOpenCreator,
         exportJson,
         importJson,
         resetState,

@@ -32,9 +32,10 @@ import {
   isInMetroRange,
   metroCityAt,
 } from "@/data/metro-range";
+import { poiIconMeta, routeTypeMeta } from "@/data/canal-catalog";
 import { haversineKm, routeCrossesTerritories } from "@/lib/geo";
 import type { RouteInfo, TravelMode } from "@/types/map";
-import type { CanalMission } from "@/types/session";
+import type { CanalMission, CanalPoi, CanalRoute, CanalTrampo } from "@/types/session";
 
 const CENTER: [number, number] = [-51.2177, -30.0346];
 /** Abaixo deste zoom, o mapa mostra apenas os contornos das cidades. */
@@ -83,6 +84,8 @@ const RED_MAP_STYLE: StyleSpecification = {
     territories: { type: "geojson", data: EMPTY_FC },
     route: { type: "geojson", data: EMPTY_FC },
     draft: { type: "geojson", data: EMPTY_FC },
+    "canal-routes": { type: "geojson", data: EMPTY_FC },
+    "canal-route-draft": { type: "geojson", data: EMPTY_FC },
   },
   layers: [
     {
@@ -340,6 +343,51 @@ const RED_MAP_STYLE: StyleSpecification = {
         "line-blur": 0.6,
       },
     },
+    // Rotas do Canal (polícia / vigilantes / caravanas)
+    {
+      id: "canal-routes-casing",
+      type: "line",
+      source: "canal-routes",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#050608",
+        "line-width": 7.5,
+        "line-opacity": 0.85,
+      },
+    },
+    {
+      id: "canal-routes-line",
+      type: "line",
+      source: "canal-routes",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": ["get", "cor"],
+        "line-width": 4,
+        "line-opacity": ["case", ["==", ["get", "ativa"], true], 0.95, 0.35],
+      },
+    },
+    {
+      id: "canal-route-draft-line",
+      type: "line",
+      source: "canal-route-draft",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": "#00f0ff",
+        "line-width": 3,
+        "line-dasharray": [2, 2],
+      },
+    },
+    {
+      id: "canal-route-draft-points",
+      type: "circle",
+      source: "canal-route-draft",
+      paint: {
+        "circle-radius": 5,
+        "circle-color": "#00f0ff",
+        "circle-stroke-color": "#07080d",
+        "circle-stroke-width": 1.5,
+      },
+    },
     {
       id: "route-line",
       type: "line",
@@ -368,6 +416,20 @@ type ClickMode =
   | "draw-territory"
   | "pick-origin"
   | "pick-destination";
+
+const TRAMPO_LABEL: Record<CanalTrampo["status"], string> = {
+  disponivel: "DISPONÍVEL",
+  ativa: "ATIVA",
+  concluida: "CONCLUÍDA",
+  falha: "FALHA",
+};
+
+const TRAMPO_COLOR: Record<CanalTrampo["status"], string> = {
+  disponivel: "var(--cp-cyan)",
+  ativa: "var(--cp-red)",
+  concluida: "#4ade80",
+  falha: "var(--cp-yellow)",
+};
 
 const MODE_FACTOR: Record<TravelMode, number> = {
   "A pé": 3.2,
@@ -432,6 +494,80 @@ function makeMissionElement(mission: CanalMission): HTMLDivElement {
   return el;
 }
 
+function makePoiElement(poi: CanalPoi): HTMLDivElement {
+  const meta = poiIconMeta(poi.icone);
+  const el = document.createElement("div");
+  el.style.cssText =
+    "display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;";
+  const box = document.createElement("div");
+  box.style.cssText = [
+    "display:flex;align-items:center;justify-content:center",
+    "width:28px;height:28px",
+    `border:2px solid ${meta.cor}`,
+    "background:rgba(8,9,13,0.94)",
+    `color:${meta.cor}`,
+    "font-size:17px",
+    "line-height:1",
+    `box-shadow:0 0 12px ${meta.cor}66`,
+  ].join(";");
+  box.textContent = meta.simbolo;
+  const label = document.createElement("span");
+  label.style.cssText = [
+    "font-family:Rajdhani,sans-serif",
+    "font-weight:700",
+    "font-size:9px",
+    "letter-spacing:0.06em",
+    "color:#fff",
+    "background:rgba(8,9,13,0.8)",
+    "padding:0 3px",
+    "white-space:nowrap",
+    "text-shadow:0 0 4px #000",
+  ].join(";");
+  label.textContent = poi.nome.toUpperCase().slice(0, 20);
+  el.append(box, label);
+  return el;
+}
+
+function makeTrampoElement(trampo: CanalTrampo): HTMLDivElement {
+  const el = document.createElement("div");
+  el.style.cssText = [
+    "display:flex;align-items:center;gap:4px",
+    "border:1px solid #fcee0a",
+    "background:rgba(8,9,13,0.92)",
+    "color:#fcee0a",
+    "font-family:Rajdhani,sans-serif",
+    "font-weight:700",
+    "font-size:10px",
+    "letter-spacing:0.05em",
+    "padding:2px 6px",
+    "cursor:pointer",
+    "box-shadow:0 0 12px rgba(252,238,10,0.3)",
+  ].join(";");
+  el.textContent = `€$ ${trampo.titulo.toUpperCase().slice(0, 20)}`;
+  return el;
+}
+
+function makeRouteLabelElement(route: CanalRoute): HTMLDivElement {
+  const meta = routeTypeMeta(route.tipo);
+  const el = document.createElement("div");
+  el.style.cssText = [
+    "display:flex;align-items:center;gap:4px",
+    `border:1px solid ${meta.cor}`,
+    "background:rgba(8,9,13,0.9)",
+    `color:${meta.cor}`,
+    "font-family:Rajdhani,sans-serif",
+    "font-weight:700",
+    "font-size:9px",
+    "letter-spacing:0.06em",
+    "padding:1px 5px",
+    "cursor:pointer",
+    "white-space:nowrap",
+    `box-shadow:0 0 10px ${meta.cor}55`,
+  ].join(";");
+  el.textContent = `${meta.simbolo} ${route.nome.toUpperCase().slice(0, 18)}`;
+  return el;
+}
+
 function makeCityLabelElement(nome: string): HTMLDivElement {
   const el = document.createElement("div");
   el.style.cssText = [
@@ -469,12 +605,30 @@ export function NetnavModule() {
     cancelMissionCoordPick,
     completeMissionCoordPick,
     updateMissionStatus,
+    poiCoordPick,
+    cancelPoiCoordPick,
+    completePoiCoordPick,
+    trampoCoordPick,
+    cancelTrampoCoordPick,
+    completeTrampoCoordPick,
+    routeDraftMeta,
+    routeDraftPoints,
+    routeDrawing,
+    addRoutePoint,
+    undoRoutePoint,
+    finishRouteDrawing,
+    cancelRouteDrawing,
+    acceptTrampo,
+    updateTrampoStatus,
   } = useCanal();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const waypointMarkersRef = useRef<maplibregl.Marker[]>([]);
   const missionMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const canalPoiMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const canalTrampoMarkersRef = useRef<maplibregl.Marker[]>([]);
+  const canalRouteMarkersRef = useRef<maplibregl.Marker[]>([]);
   const clickModeRef = useRef<ClickMode>("none");
   const drawnPointsRef = useRef<LngLat[]>([]);
   const clickHandlerRef = useRef<
@@ -509,6 +663,30 @@ export function NetnavModule() {
   const [searching, setSearching] = useState(false);
   const [rangeWarning, setRangeWarning] = useState<string | null>(null);
   const [selectedMission, setSelectedMission] = useState<CanalMission | null>(null);
+  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
+  const [selectedTrampoId, setSelectedTrampoId] = useState<string | null>(null);
+  const [selectedRouteId, setSelectedRouteId] = useState<string | null>(null);
+
+  const pois = session?.pois ?? [];
+  const trampos = session?.trampos ?? [];
+  const canalRoutes = session?.routes ?? [];
+  const selectedPoi = selectedPoiId ? pois.find((p) => p.id === selectedPoiId) ?? null : null;
+  const selectedTrampo = selectedTrampoId
+    ? trampos.find((t) => t.id === selectedTrampoId) ?? null
+    : null;
+  const selectedRoute = selectedRouteId
+    ? canalRoutes.find((r) => r.id === selectedRouteId) ?? null
+    : null;
+  const selectedPoiTrampos = selectedPoi
+    ? trampos.filter((t) => t.poiId === selectedPoi.id)
+    : [];
+
+  const clearSelections = () => {
+    setSelectedMission(null);
+    setSelectedPoiId(null);
+    setSelectedTrampoId(null);
+    setSelectedRouteId(null);
+  };
 
   clickModeRef.current = clickMode;
   drawnPointsRef.current = drawnPoints;
@@ -780,6 +958,9 @@ export function NetnavModule() {
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         setSelectedMission(mission);
+        setSelectedPoiId(null);
+        setSelectedTrampoId(null);
+        setSelectedRouteId(null);
         setRouteOpen(false);
       });
       missionMarkersRef.current.push(
@@ -797,6 +978,166 @@ export function NetnavModule() {
     };
   }, [session?.missions, mapReady]);
 
+  // Sincroniza rotas do Canal no mapa
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    const src = mapRef.current.getSource("canal-routes") as maplibregl.GeoJSONSource | undefined;
+    const features = (session?.routes ?? [])
+      .filter((r) => r.pontos.length >= 2)
+      .map((r) => ({
+        type: "Feature" as const,
+        properties: {
+          id: r.id,
+          nome: r.nome,
+          cor: routeTypeMeta(r.tipo).cor,
+          simbolo: routeTypeMeta(r.tipo).simbolo,
+          ativa: r.ativa,
+          tipo: r.tipo,
+        },
+        geometry: {
+          type: "LineString" as const,
+          coordinates: r.pontos,
+        },
+      }));
+    src?.setData({ type: "FeatureCollection", features });
+  }, [session?.routes, mapReady]);
+
+  // Sincroniza o rascunho da rota sendo desenhada
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    const src = mapRef.current.getSource(
+      "canal-route-draft"
+    ) as maplibregl.GeoJSONSource | undefined;
+    if (!routeDraftMeta || routeDraftPoints.length === 0) {
+      src?.setData(EMPTY_FC);
+      return;
+    }
+    const features: Record<string, unknown>[] = [];
+    if (routeDraftPoints.length >= 2) {
+      features.push({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: routeDraftPoints },
+      });
+    }
+    features.push({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "MultiPoint", coordinates: routeDraftPoints },
+    });
+    src?.setData({
+      type: "FeatureCollection",
+      features,
+    } as unknown as GeoJSON.FeatureCollection);
+  }, [routeDraftMeta, routeDraftPoints, mapReady]);
+
+  // Marcadores de POIs do Canal
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    canalPoiMarkersRef.current.forEach((m) => m.remove());
+    canalPoiMarkersRef.current = [];
+    const visible = (session?.pois ?? []).filter((p) => isInMetroRange(p.coords));
+    for (const poi of visible) {
+      const el = makePoiElement(poi);
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setSelectedPoiId(poi.id);
+        setSelectedTrampoId(null);
+        setSelectedRouteId(null);
+        setSelectedMission(null);
+        setRouteOpen(false);
+      });
+      canalPoiMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat(poi.coords)
+          .addTo(map)
+      );
+    }
+    setSelectedPoiId((prev) =>
+      prev && !(session?.pois ?? []).some((p) => p.id === prev) ? null : prev
+    );
+    return () => {
+      canalPoiMarkersRef.current.forEach((m) => m.remove());
+      canalPoiMarkersRef.current = [];
+    };
+  }, [session?.pois, mapReady]);
+
+  // Marcadores de trampos sem POI vinculado
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    canalTrampoMarkersRef.current.forEach((m) => m.remove());
+    canalTrampoMarkersRef.current = [];
+    const visible = (session?.trampos ?? []).filter(
+      (t) =>
+        !t.poiId &&
+        t.coords &&
+        isInMetroRange(t.coords) &&
+        t.status !== "concluida" &&
+        t.status !== "falha"
+    );
+    for (const trampo of visible) {
+      const el = makeTrampoElement(trampo);
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setSelectedTrampoId(trampo.id);
+        setSelectedPoiId(null);
+        setSelectedRouteId(null);
+        setSelectedMission(null);
+        setRouteOpen(false);
+      });
+      canalTrampoMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat(trampo.coords!)
+          .addTo(map)
+      );
+    }
+    setSelectedTrampoId((prev) =>
+      prev && !(session?.trampos ?? []).some((t) => t.id === prev) ? null : prev
+    );
+    return () => {
+      canalTrampoMarkersRef.current.forEach((m) => m.remove());
+      canalTrampoMarkersRef.current = [];
+    };
+  }, [session?.trampos, mapReady]);
+
+  // Rótulos clicáveis das rotas ativas
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    canalRouteMarkersRef.current.forEach((m) => m.remove());
+    canalRouteMarkersRef.current = [];
+    const visible = (session?.routes ?? []).filter(
+      (r) => r.ativa && r.pontos.length >= 1
+    );
+    for (const route of visible) {
+      const el = makeRouteLabelElement(route);
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setSelectedRouteId(route.id);
+        setSelectedPoiId(null);
+        setSelectedTrampoId(null);
+        setSelectedMission(null);
+        setRouteOpen(false);
+      });
+      const mid =
+        route.pontos[Math.floor(route.pontos.length / 2)] ?? route.pontos[0];
+      canalRouteMarkersRef.current.push(
+        new maplibregl.Marker({ element: el, anchor: "center" })
+          .setLngLat(mid)
+          .addTo(map)
+      );
+    }
+    setSelectedRouteId((prev) =>
+      prev && !(session?.routes ?? []).some((r) => r.id === prev) ? null : prev
+    );
+    return () => {
+      canalRouteMarkersRef.current.forEach((m) => m.remove());
+      canalRouteMarkersRef.current = [];
+    };
+  }, [session?.routes, mapReady]);
+
   const computeRoute = useCallback(
     async (from: Waypoint, to: Waypoint, mode: TravelMode) => {
       if (!isInMetroRange(from.coords) || !isInMetroRange(to.coords)) {
@@ -808,6 +1149,9 @@ export function NetnavModule() {
       setRouteError(null);
       setRouteOpen(true);
       setSelectedMission(null);
+      setSelectedPoiId(null);
+      setSelectedTrampoId(null);
+      setSelectedRouteId(null);
       try {
         const url = `https://router.project-osrm.org/route/v1/driving/${from.coords[0]},${from.coords[1]};${to.coords[0]},${to.coords[1]}?overview=full&geometries=geojson`;
         const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -851,6 +1195,10 @@ export function NetnavModule() {
     setDestination(target);
     setRouteMinimized(false);
     setRouteOpen(true);
+    setSelectedMission(null);
+    setSelectedPoiId(null);
+    setSelectedTrampoId(null);
+    setSelectedRouteId(null);
     if (origin) void computeRoute(origin, target, travelMode);
     clearFocusTarget();
   }, [focusTarget, mapReady, origin, travelMode, computeRoute, clearFocusTarget]);
@@ -886,6 +1234,21 @@ export function NetnavModule() {
   // Handler de clique sempre atualizado (evita closures obsoletas do MapLibre)
   clickHandlerRef.current = (coords, mode, point) => {
     if (mode !== "none" && !warnOutOfRange(coords)) return;
+    if (poiCoordPick) {
+      if (!warnOutOfRange(coords)) return;
+      completePoiCoordPick(coords);
+      return;
+    }
+    if (trampoCoordPick) {
+      if (!warnOutOfRange(coords)) return;
+      completeTrampoCoordPick(coords);
+      return;
+    }
+    if (routeDrawing) {
+      if (!warnOutOfRange(coords)) return;
+      addRoutePoint(coords);
+      return;
+    }
     if (missionCoordPick) {
       completeMissionCoordPick(coords);
       return;
@@ -916,6 +1279,9 @@ export function NetnavModule() {
       if (id) return;
     }
     setSelectedMission(null);
+    setSelectedPoiId(null);
+    setSelectedTrampoId(null);
+    setSelectedRouteId(null);
   };
 
   // Sai do modo Mestre: fecha o card fixado e o seletor de facção.
@@ -1143,6 +1509,9 @@ export function NetnavModule() {
                 setRouteOpen(nextOpen);
                 if (nextOpen) setRouteMinimized(false);
                 setSelectedMission(null);
+                setSelectedPoiId(null);
+                setSelectedTrampoId(null);
+                setSelectedRouteId(null);
               }}
             >
               <Navigation size={11} /> ROTA
@@ -1221,6 +1590,55 @@ export function NetnavModule() {
             </button>
           </div>
         )}
+        {poiCoordPick && (
+          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
+            <span>// CLIQUE NO MAPA PARA POSICIONAR O POI DO CANAL</span>
+            <button type="button" onClick={cancelPoiCoordPick} aria-label="Cancelar">
+              <X size={12} />
+            </button>
+          </div>
+        )}
+        {trampoCoordPick && (
+          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-yellow)] bg-[rgba(252,238,10,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
+            <span>// CLIQUE NO MAPA PARA POSICIONAR O TRAMPO DO CANAL</span>
+            <button type="button" onClick={cancelTrampoCoordPick} aria-label="Cancelar">
+              <X size={12} />
+            </button>
+          </div>
+        )}
+        {routeDraftMeta && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
+            <span>
+              // TRAÇANDO {routeTypeMeta(routeDraftMeta.tipo).nome.toUpperCase()} ·{" "}
+              {routeDraftMeta.nome.toUpperCase()} · {routeDraftPoints.length} PONTO(S)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                className="border border-[var(--cp-cyan)]/60 px-1.5 disabled:opacity-30"
+                disabled={routeDraftPoints.length === 0}
+                onClick={undoRoutePoint}
+              >
+                DESFAZER
+              </button>
+              <button
+                type="button"
+                className="border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.18)] px-1.5 disabled:opacity-30"
+                disabled={routeDraftPoints.length < 2}
+                onClick={() => finishRouteDrawing()}
+              >
+                FINALIZAR ({routeDraftPoints.length})
+              </button>
+              <button
+                type="button"
+                onClick={cancelRouteDrawing}
+                aria-label="Cancelar traçado de rota"
+              >
+                <X size={12} />
+              </button>
+            </div>
+          </div>
+        )}
         {rangeWarning && (
           <div className="pointer-events-none border border-[var(--cp-yellow)] bg-[rgba(252,238,10,0.14)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
             // {rangeWarning} · POA · VIAMÃO · CANOAS · ALVORADA · GUAÍBA
@@ -1229,7 +1647,12 @@ export function NetnavModule() {
       </div>
 
       {/* PAINEL DE MISSÃO DO CANAL (FLAVOR ONLY) */}
-      {selectedMission && !routeOpen && !territoryForm && (
+      {selectedMission &&
+        !routeOpen &&
+        !territoryForm &&
+        !selectedPoi &&
+        !selectedTrampo &&
+        !selectedRoute && (
         <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
           <HudPanel brackets elevated label="// MISSÃO DO CANAL" code="FLAVOR.ONLY">
             <div className="p-3">
@@ -1281,8 +1704,332 @@ export function NetnavModule() {
         </div>
       )}
 
+      {/* PAINEL DE POI DO CANAL */}
+      {selectedPoi &&
+        !routeOpen &&
+        !territoryForm &&
+        !selectedMission &&
+        !selectedTrampo &&
+        !selectedRoute && (
+          <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+            <HudPanel brackets elevated label="// POI DO CANAL" code="CANAL.POI">
+              <div className="p-3">
+                <div className="mb-2 flex items-start gap-2">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center border text-xl leading-none"
+                    style={{
+                      borderColor: poiIconMeta(selectedPoi.icone).cor,
+                      color: poiIconMeta(selectedPoi.icone).cor,
+                    }}
+                    aria-hidden
+                  >
+                    {poiIconMeta(selectedPoi.icone).simbolo}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="hud-label text-base leading-tight text-white">
+                      {selectedPoi.nome}
+                    </h2>
+                    <p className="text-[10px] hud-label text-[var(--cp-dim)]">
+                      {poiIconMeta(selectedPoi.icone).nome.toUpperCase()} ·{" "}
+                      {metroCityAt(selectedPoi.coords) ?? "POA-METRO"} ·{" "}
+                      {selectedPoi.coords[1].toFixed(4)}, {selectedPoi.coords[0].toFixed(4)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-[var(--cp-dim)] hover:text-white"
+                    onClick={() => setSelectedPoiId(null)}
+                    aria-label="Fechar painel"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                {selectedPoi.descricao && (
+                  <p className="mb-3 text-sm leading-snug text-[var(--cp-text)]/90">
+                    {selectedPoi.descricao}
+                  </p>
+                )}
+
+                <div className="border-t border-[var(--cp-line)] pt-2">
+                  <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
+                    TRAMPOS VINCULADOS ({selectedPoiTrampos.length})
+                  </span>
+                  {selectedPoiTrampos.length === 0 && (
+                    <p className="mt-1 text-xs text-[var(--cp-dim)]">
+                      NENHUM TRAMPO VINCULADO A ESTE POI
+                    </p>
+                  )}
+                  <div className="mt-1.5 space-y-2">
+                    {selectedPoiTrampos.map((t) => {
+                      const acceptor = t.aceitoPor
+                        ? session?.players.find((p) => p.id === t.aceitoPor)
+                        : undefined;
+                      return (
+                        <div key={t.id} className="border border-[var(--cp-line)] p-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="hud-label text-sm text-white">{t.titulo}</p>
+                            <span
+                              className="hud-tag shrink-0"
+                              style={{
+                                borderColor: TRAMPO_COLOR[t.status],
+                                color: TRAMPO_COLOR[t.status],
+                              }}
+                            >
+                              {TRAMPO_LABEL[t.status]}
+                            </span>
+                          </div>
+                          <p className="num mt-0.5 text-xs text-[var(--cp-red)]">
+                            €$ {t.pagamentoEddies.toLocaleString("pt-BR")}
+                            <span className="ml-2 inline-flex align-middle">
+                              {Array.from({ length: 5 }, (_, i) => (
+                                <span
+                                  key={i}
+                                  className="ml-0.5 inline-block h-2 w-1.5"
+                                  style={{
+                                    backgroundColor:
+                                      i < t.nivelAmeaca
+                                        ? "var(--cp-yellow)"
+                                        : "rgba(255,255,255,0.12)",
+                                  }}
+                                />
+                              ))}
+                            </span>
+                          </p>
+                          <p className="mt-1 text-xs text-[var(--cp-text)]/90">{t.briefing}</p>
+                          {acceptor && t.status !== "disponivel" && (
+                            <p className="mt-1 text-[10px] hud-label text-[var(--cp-dim)]">
+                              ACEITO POR {acceptor.nome.toUpperCase()}
+                            </p>
+                          )}
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {isCanal && (
+                              <select
+                                className="hud-input w-auto py-0.5 text-[10px]"
+                                value={t.status}
+                                onChange={(e) =>
+                                  updateTrampoStatus(
+                                    t.id,
+                                    e.target.value as CanalTrampo["status"]
+                                  )
+                                }
+                                aria-label={`Status de ${t.titulo}`}
+                              >
+                                {Object.entries(TRAMPO_LABEL).map(([key, label]) => (
+                                  <option key={key} value={key}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {!isCanal && t.status === "disponivel" && (
+                              <button
+                                type="button"
+                                className="hud-btn hud-btn-primary text-xs"
+                                onClick={() => acceptTrampo(t.id)}
+                              >
+                                <Check size={12} /> ACEITAR TRAMPO
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="hud-btn text-xs"
+                    onClick={() => setSelectedPoiId(null)}
+                  >
+                    FECHAR
+                  </button>
+                </div>
+              </div>
+            </HudPanel>
+          </div>
+        )}
+
+      {/* PAINEL DE TRAMPO DO CANAL (SEM POI) */}
+      {selectedTrampo &&
+        !routeOpen &&
+        !territoryForm &&
+        !selectedMission &&
+        !selectedPoi &&
+        !selectedRoute && (
+          <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+            <HudPanel brackets elevated label="// TRAMPO DO CANAL" code="CANAL.JOB">
+              <div className="p-3">
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <h2 className="hud-label text-base text-white">{selectedTrampo.titulo}</h2>
+                  <button
+                    type="button"
+                    className="text-[var(--cp-dim)] hover:text-white"
+                    onClick={() => setSelectedTrampoId(null)}
+                    aria-label="Fechar painel"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span
+                    className="hud-tag"
+                    style={{
+                      borderColor: TRAMPO_COLOR[selectedTrampo.status],
+                      color: TRAMPO_COLOR[selectedTrampo.status],
+                    }}
+                  >
+                    {TRAMPO_LABEL[selectedTrampo.status]}
+                  </span>
+                  <span className="num text-sm text-[var(--cp-red)]">
+                    €$ {selectedTrampo.pagamentoEddies.toLocaleString("pt-BR")}
+                  </span>
+                  <span className="flex items-center gap-1 text-[10px] hud-label text-[var(--cp-dim)]">
+                    AMEAÇA
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <span
+                        key={i}
+                        className="inline-block h-2 w-1.5"
+                        style={{
+                          backgroundColor:
+                            i < selectedTrampo.nivelAmeaca
+                              ? "var(--cp-yellow)"
+                              : "rgba(255,255,255,0.12)",
+                        }}
+                      />
+                    ))}
+                  </span>
+                </div>
+                {selectedTrampo.coords && (
+                  <p className="mb-2 text-[10px] hud-label text-[var(--cp-dim)]">
+                    {metroCityAt(selectedTrampo.coords) ?? "POA-METRO"} ·{" "}
+                    {selectedTrampo.coords[1].toFixed(4)},{" "}
+                    {selectedTrampo.coords[0].toFixed(4)}
+                  </p>
+                )}
+                <p className="mb-3 text-sm leading-snug text-[var(--cp-text)]/90">
+                  {selectedTrampo.briefing}
+                </p>
+                {selectedTrampo.aceitoPor && selectedTrampo.status !== "disponivel" && (
+                  <p className="mb-2 text-[10px] hud-label text-[var(--cp-dim)]">
+                    ACEITO POR{" "}
+                    {(
+                      session?.players.find((p) => p.id === selectedTrampo.aceitoPor)
+                        ?.nome ?? "AGENTE"
+                    ).toUpperCase()}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {isCanal && (
+                    <select
+                      className="hud-input w-auto py-0.5 text-xs"
+                      value={selectedTrampo.status}
+                      onChange={(e) =>
+                        updateTrampoStatus(
+                          selectedTrampo.id,
+                          e.target.value as CanalTrampo["status"]
+                        )
+                      }
+                      aria-label="Status do trampo"
+                    >
+                      {Object.entries(TRAMPO_LABEL).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {!isCanal && selectedTrampo.status === "disponivel" && (
+                    <button
+                      type="button"
+                      className="hud-btn hud-btn-primary text-xs"
+                      onClick={() => acceptTrampo(selectedTrampo.id)}
+                    >
+                      <Check size={12} /> ACEITAR TRAMPO
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="hud-btn text-xs"
+                    onClick={() => setSelectedTrampoId(null)}
+                  >
+                    FECHAR
+                  </button>
+                </div>
+              </div>
+            </HudPanel>
+          </div>
+        )}
+
+      {/* PAINEL DE ROTA DO CANAL */}
+      {selectedRoute &&
+        !routeOpen &&
+        !territoryForm &&
+        !selectedMission &&
+        !selectedPoi &&
+        !selectedTrampo && (
+          <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+            <HudPanel brackets elevated label="// ROTA DO CANAL" code="CANAL.RTE">
+              <div className="p-3">
+                <div className="mb-2 flex items-start gap-2">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center border text-xl leading-none"
+                    style={{
+                      borderColor: routeTypeMeta(selectedRoute.tipo).cor,
+                      color: routeTypeMeta(selectedRoute.tipo).cor,
+                    }}
+                    aria-hidden
+                  >
+                    {routeTypeMeta(selectedRoute.tipo).simbolo}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="hud-label text-base leading-tight text-white">
+                      {selectedRoute.nome}
+                    </h2>
+                    <p className="text-[10px] hud-label text-[var(--cp-dim)]">
+                      {routeTypeMeta(selectedRoute.tipo).nome.toUpperCase()} ·{" "}
+                      {selectedRoute.pontos.length} PONTOS ·{" "}
+                      {selectedRoute.ativa ? "ATIVA" : "INATIVA"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-[var(--cp-dim)] hover:text-white"
+                    onClick={() => setSelectedRouteId(null)}
+                    aria-label="Fechar painel"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                {selectedRoute.descricao && (
+                  <p className="mb-3 text-sm leading-snug text-[var(--cp-text)]/90">
+                    {selectedRoute.descricao}
+                  </p>
+                )}
+                <p className="mb-3 text-[10px] hud-label text-[var(--cp-dim)]">
+                  {routeTypeMeta(selectedRoute.tipo).descricao}
+                </p>
+                <button
+                  type="button"
+                  className="hud-btn text-xs"
+                  onClick={() => setSelectedRouteId(null)}
+                >
+                  FECHAR
+                </button>
+              </div>
+            </HudPanel>
+          </div>
+        )}
+
       {/* PAINEL DE ROTA */}
-      {routeOpen && !territoryForm && !selectedMission && (
+      {routeOpen &&
+        !territoryForm &&
+        !selectedMission &&
+        !selectedPoi &&
+        !selectedTrampo &&
+        !selectedRoute && (
         <div
           id="netnav-route-panel"
           className="absolute inset-x-2 bottom-[76px] z-20 max-h-[68%] overflow-y-auto"
