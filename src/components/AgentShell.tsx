@@ -389,7 +389,7 @@ export function AgentShell() {
                 <p>
                   <span className="text-[var(--cp-dim)]">{state.gameTime}</span>{" "}
                   <span className="text-[var(--verde)]">SISTEMA&gt;</span>{" "}
-                  <span>nó POA-METRO conectado_</span>
+                  <span>Conectado a RM_NET</span>
                 </p>
                 <p>
                   <span className="text-[var(--cp-dim)]">{state.gameTime}</span>{" "}
@@ -428,13 +428,8 @@ export function AgentShell() {
                   }}
                 >
                   <MapIcon size={26} className="shrink-0" />
-                  <span className="min-w-0">
-                    <span className="hud-label block text-lg leading-none">
-                      ABRIR NETNAV // MAPA
-                    </span>
-                    <span className="block text-xs leading-tight">
-                      Mapa POA-METRO, territórios, POIs, rotas e missões do Canal.
-                    </span>
+                  <span className="hud-label min-w-0 text-lg leading-none">
+                    ABRIR NETNAV // MAPA
                   </span>
                 </button>
 
@@ -448,13 +443,8 @@ export function AgentShell() {
                   }}
                 >
                   <UserRound size={26} className="shrink-0" />
-                  <span className="min-w-0">
-                    <span className="hud-label block text-lg leading-none">
-                      CRIAR PERSONAGEM
-                    </span>
-                    <span className="block text-xs leading-tight">
-                      Cyberpunk RED: Complete Package, Edgerunner ou Streetrat, loja e ficha.
-                    </span>
+                  <span className="hud-label min-w-0 text-lg leading-none">
+                    CRIAR PERSONAGEM
                   </span>
                 </button>
 
@@ -467,13 +457,8 @@ export function AgentShell() {
                   }}
                 >
                   <Radio size={26} className="shrink-0" />
-                  <span className="min-w-0">
-                    <span className="hud-label block text-lg leading-none">
-                      CANAL // CRIAR SESSÃO
-                    </span>
-                    <span className="block text-xs leading-tight">
-                      Seja o Canal: código da sessão, trampos, POIs e rotas no mapa.
-                    </span>
+                  <span className="hud-label min-w-0 text-lg leading-none">
+                    CANAL // CRIAR SESSÃO
                   </span>
                 </button>
 
@@ -486,15 +471,8 @@ export function AgentShell() {
                   }}
                 >
                   <LogIn size={26} className="shrink-0" />
-                  <span className="min-w-0">
-                    <span className="hud-label block text-lg leading-none">
-                      {session ? "ABRIR CANAL DA SESSÃO" : "ENTRAR EM SESSÃO"}
-                    </span>
-                    <span className="block text-xs leading-tight">
-                      {session
-                        ? `Sessão ativa ${session.code} — abra o painel do Canal.`
-                        : "Entre com o código de 6 caracteres de um Canal."}
-                    </span>
+                  <span className="hud-label min-w-0 text-lg leading-none">
+                    {session ? "ABRIR CANAL DA SESSÃO" : "ENTRAR EM SESSÃO"}
                   </span>
                 </button>
               </div>

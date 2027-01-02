@@ -136,7 +136,7 @@ const RED_MAP_STYLE: StyleSpecification = {
         "fill-outline-color": "rgba(232,234,240,0.35)",
       },
     },
-    // Casing (bordas escuras) das vias principais, por baixo do traçado vermelho
+    // Casing (bordas escuras) das vias principais, por baixo do traçado cinza
     {
       id: "road-motorway-casing",
       type: "line",
@@ -163,7 +163,7 @@ const RED_MAP_STYLE: StyleSpecification = {
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 0.9, 14, 2.8, 17, 7.5],
       },
     },
-    // Malha viária em tons de vermelho, da menor para a maior hierarquia
+    // Malha viária em tons de cinza, da menor para a maior hierarquia
     {
       id: "road-service",
       type: "line",
@@ -238,7 +238,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["==", "class", "motorway"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#eb0037",
+        "line-color": "#e8eaf0",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 7, 0.9, 11, 2.5, 15, 6.2, 19, 10.5],
       },
     },
