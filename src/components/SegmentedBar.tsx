@@ -6,9 +6,9 @@ interface SegmentedBarProps {
 }
 
 const COLORS = {
-  red: "var(--cp-yellow)",
-  cyan: "var(--cp-cyan)",
-  yellow: "var(--cp-red)",
+  red: "var(--vermelho)",
+  cyan: "var(--verde)",
+  yellow: "var(--amarelo)",
 };
 
 export function SegmentedBar({
@@ -23,7 +23,7 @@ export function SegmentedBar({
 
   return (
     <div
-      className="flex w-full items-center"
+      className="flex w-full items-center border-2 border-[var(--linha)] bg-black p-[2px]"
       style={{ gap: "2px" }}
       role="progressbar"
       aria-valuenow={value}
@@ -38,8 +38,7 @@ export function SegmentedBar({
             height: "12px",
             flex: "1 1 4px",
             maxWidth: "10px",
-            backgroundColor: i < filled ? active : "rgba(255,255,255,0.08)",
-            boxShadow: i < filled ? `0 0 6px ${active}55` : "none",
+            backgroundColor: i < filled ? active : "var(--cinza)",
           }}
         />
       ))}

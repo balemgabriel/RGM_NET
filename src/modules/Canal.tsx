@@ -59,7 +59,7 @@ const MISSION_STATUS_LABEL: Record<MissionStatus, string> = {
 const MISSION_STATUS_COLOR: Record<MissionStatus, string> = {
   disponivel: "var(--cp-cyan)",
   ativa: "var(--cp-red)",
-  concluida: "#4ade80",
+  concluida: "#00a650",
 };
 
 const TRAMPO_STATUS_LABEL: Record<CanalTrampoStatus, string> = {
@@ -72,7 +72,7 @@ const TRAMPO_STATUS_LABEL: Record<CanalTrampoStatus, string> = {
 const TRAMPO_STATUS_COLOR: Record<CanalTrampoStatus, string> = {
   disponivel: "var(--cp-cyan)",
   ativa: "var(--cp-red)",
-  concluida: "#4ade80",
+  concluida: "#00a650",
   falha: "var(--cp-yellow)",
 };
 
@@ -442,7 +442,7 @@ export function CanalPanel() {
   };
 
   return (
-    <div className="absolute inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm">
+    <div className="absolute inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/90 p-3">
       <HudPanel
         brackets
         elevated
@@ -529,7 +529,7 @@ export function CanalPanel() {
             <>
               {/* CÓDIGO E FUNÇÃO */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-3 border border-[var(--cp-red)]/60 bg-[rgba(255,0,60,0.08)] px-2.5 py-1.5">
+                <div className="flex items-center gap-3 border border-[var(--cp-red)]/60 bg-[rgba(235,0,55,0.08)] px-2.5 py-1.5">
                   <div>
                     <span className="hud-label text-[10px] text-[var(--cp-dim)]">
                       CÓDIGO DA SESSÃO
@@ -601,7 +601,7 @@ export function CanalPanel() {
                       type="button"
                       className={`hud-tag text-[10px] ${
                         tab === t.id
-                          ? "border-[var(--cp-red)] bg-[rgba(255,0,60,0.1)] text-[var(--cp-red)]"
+                          ? "border-[var(--cp-red)] bg-[rgba(235,0,55,0.1)] text-[var(--cp-red)]"
                           : "text-[var(--cp-dim)]"
                       }`}
                       onClick={() => {
@@ -636,7 +636,7 @@ export function CanalPanel() {
                   {isCanal && editingTrampo && (
                     <form
                       onSubmit={submitTrampo}
-                      className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(255,0,60,0.05)] p-2.5"
+                      className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(235,0,55,0.05)] p-2.5"
                     >
                       <span className="hud-label text-[10px] text-[var(--cp-red)]">
                         {trampos.some((t) => t.id === editingTrampo.id)
@@ -950,7 +950,7 @@ export function CanalPanel() {
                   {isCanal && editingPoi && (
                     <form
                       onSubmit={submitPoi}
-                      className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(255,0,60,0.05)] p-2.5"
+                      className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(235,0,55,0.05)] p-2.5"
                     >
                       <span className="hud-label text-[10px] text-[var(--cp-red)]">
                         {pois.some((p) => p.id === editingPoi.id) ? "// EDITAR POI" : "// NOVO POI"}
@@ -1008,7 +1008,7 @@ export function CanalPanel() {
                                 }
                                 className={`flex flex-col items-center gap-0.5 border px-1 py-1.5 text-[9px] leading-tight ${
                                   selected
-                                    ? "border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.08)]"
+                                    ? "border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.08)]"
                                     : "border-[var(--cp-line)] hover:border-[var(--cp-cyan)]"
                                 }`}
                               >
@@ -1157,7 +1157,7 @@ export function CanalPanel() {
                   {isCanal && routeFormOpen && (
                     <form
                       onSubmit={submitRouteForm}
-                      className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(255,0,60,0.05)] p-2.5"
+                      className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(235,0,55,0.05)] p-2.5"
                     >
                       <span className="hud-label text-[10px] text-[var(--cp-red)]">
                         // NOVA ROTA · DESENHAR NO MAPA
@@ -1250,7 +1250,7 @@ export function CanalPanel() {
                               <p className="text-[10px] text-[var(--cp-dim)]">
                                 {route.pontos.length} pontos ·{" "}
                                 {route.ativa ? (
-                                  <span className="text-[#4ade80]">ATIVA</span>
+                                  <span className="text-[#00a650]">ATIVA</span>
                                 ) : (
                                   <span className="text-[var(--cp-dim)]">INATIVA</span>
                                 )}
@@ -1327,7 +1327,7 @@ export function CanalPanel() {
                       {editingMission && (
                         <form
                           onSubmit={submitMission}
-                          className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(255,0,60,0.05)] p-2.5"
+                          className="space-y-2 border border-[var(--cp-red)]/50 bg-[rgba(235,0,55,0.05)] p-2.5"
                         >
                           <span className="hud-label text-[10px] text-[var(--cp-red)]">
                             {missions.some((m) => m.id === editingMission.id)

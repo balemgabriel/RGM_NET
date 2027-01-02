@@ -16,7 +16,7 @@ const FACTION_RULES: Record<
 > = {
   arasaka: {
     nome: "Arasaka Porto Alegre",
-    corHex: "#fcee0a",
+    corHex: "#ffe600",
     baseDanger: 4,
     baseControl: 82,
     descricao:
@@ -24,7 +24,7 @@ const FACTION_RULES: Record<
   },
   conexao: {
     nome: "Conexão Guaíba",
-    corHex: "#00f0ff",
+    corHex: "#00a650",
     baseDanger: 3,
     baseControl: 62,
     descricao:
@@ -32,7 +32,7 @@ const FACTION_RULES: Record<
   },
   milicia: {
     nome: "Milícia da Orla",
-    corHex: "#ff003c",
+    corHex: "#eb0037",
     baseDanger: 4,
     baseControl: 56,
     descricao: "Área sob pedágio informal e patrulhas armadas da Milícia da Orla.",

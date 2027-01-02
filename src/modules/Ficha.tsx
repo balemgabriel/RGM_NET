@@ -10,9 +10,9 @@ import { computeDerivedStats, roleById } from "@/data/cyberpunk-red";
 import type { CharacterSheet, RollEntry, SkillDef } from "@/types/sheet";
 
 const RESOURCE_COLORS = {
-  red: "var(--cp-yellow)",
-  cyan: "var(--cp-cyan)",
-  yellow: "var(--cp-red)",
+  red: "var(--vermelho)",
+  cyan: "var(--verde)",
+  yellow: "var(--amarelo)",
 } as const;
 
 const LIFEPATH_LABELS: Record<string, string> = {
@@ -333,7 +333,7 @@ export function FichaModule() {
                         modifier: eff,
                       })
                     }
-                    className="flex flex-col items-center border border-[var(--cp-line)] py-2 hover:border-[var(--cp-red)] hover:bg-[rgba(255,0,60,0.08)]"
+                    className="flex flex-col items-center border border-[var(--cp-line)] py-2 hover:border-[var(--cp-red)] hover:bg-[rgba(235,0,55,0.08)]"
                   >
                     <span className="hud-label text-[10px] text-[var(--cp-dim)]">{attr.code}</span>
                     <span className="num text-xl font-bold text-[var(--cp-cyan)]">
@@ -647,7 +647,7 @@ export function FichaModule() {
 
       {/* ROLADOR HUD FIXO NA BASE */}
       {rollerTarget && (
-        <div className="absolute inset-x-0 bottom-0 z-30 border-t-2 border-[var(--cp-red)] bg-[rgba(8,9,13,0.97)] p-3 shadow-[0_-8px_30px_rgba(0,0,0,0.8)]">
+        <div className="absolute inset-x-0 bottom-0 z-30 border-t-2 border-[var(--cp-red)] bg-black p-3 shadow-[4px_-4px_0_var(--vermelho)]">
           <div className="mx-auto flex max-w-md items-center justify-between gap-3">
             <div>
               <p className="hud-label text-[10px] text-[var(--cp-cyan)]">// ROLADOR DE DADOS</p>

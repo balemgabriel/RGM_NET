@@ -7,47 +7,29 @@
 - **Documentos:** todos os documentos do projeto ficam na pasta `DOCS/` (raiz do repositório).
 - **Deploy:** Vercel (Next.js App Router).
 
-## Tipografia (Padrão Oficial)
-Fonte exclusiva: **Rajdhani**.
+## Identidade Visual (manual oficial)
+Fonte e paleta seguem `DOCS/novaidentidade.zip` (`identidade.md`, `cores.md`, `componentes.md`):
 
-| Uso | Peso | CSS |
-| --- | --- | --- |
-| Títulos (headings, labels de seção, nomes de módulos) | **Bold** | `font-family: 'Rajdhani', sans-serif; font-weight: 700;` |
-| Corpo (texto corrido, descrições, botões, valores) | **Regular** | `font-family: 'Rajdhani', sans-serif; font-weight: 400;` |
+- **Fonte exclusiva:** `VT323` (Google Fonts, peso único 400; arquivos locais em `public/fonts/VT323-Regular.woff2` e `VT323-LatinExt.woff2`).
+- **Hierarquia:** título 48px, subtítulo 32px, texto 22px, mínimo 18px — a hierarquia vem do tamanho e da cor, sem negrito sintético.
+- **Cores principais:** preto `#000000` (fundo), branco `#e8eaf0` (texto), verde `#00a650` (ok/online), vermelho `#eb0037` (marca/alerta), amarelo `#ffe600` (dinheiro/aviso), cinza `#333333` (dithering), linha `#2e2e2e`.
+- **Cores secundárias (uso eventual):** azul `#2f6bff`, laranja `#ff7a00`, rosa `#ff4fa3`, roxo `#a855f7`, ciano `#01d7e6` — facções, categorias e mapa.
+- **Regras:** preto puro no fundo sem tons azulados; uma cor dominante por bloco; texto sobre verde/amarelo/secundárias é preto; sobre vermelho é branco.
+- **Base:** cantos retos (`border-radius: 0`), bordas de 2 ou 3px, sombra dura sem desfoque (`8px 8px 0 var(--vermelho)`), sem degradê liso e sem blur.
+- **Botões:** fundo chapado (verde = executar, vermelho = cancelar, amarelo = aviso), borda branca de 3px, texto caixa alta 26px.
+- **Janelas:** barra de título branca com texto preto e nome de arquivo (`canal_privado.exe [X]`), borda branca e sombra dura.
+- **Dither bitmap:** pixels quadrados de 8px em matriz Bayer 4×4 saindo de um canto; nunca atrás de texto (`src/components/BitmapDither.tsx`).
+- **Acessibilidade:** foco visível no teclado e animações desligadas com `prefers-reduced-motion`.
 
-### Regras de uso
-- Não usar `Chakra Petch`, `Share Tech Mono` nem outras famílias para títulos ou corpo.
-- Valores numéricos (Eddies, HP, coordenadas, distância, relógio) permanecem em Rajdhani com `font-variant-numeric: tabular-nums`.
-- Rótulos HUD em caixa alta com `letter-spacing: 0.08em` continuam válidos, usando Rajdhani Bold para títulos e Rajdhani Regular para demais textos.
-
-### Assets disponíveis
-- `DOCS/Rajdhani_Complete.zip` contém os arquivos Web (`woff2`, `woff`, `ttf`) de `Rajdhani-Regular` (400) e `Rajdhani-Bold` (700), além da versão variável e licença OFL.
-- Alternativa online: Google Fonts `Rajdhani:wght@400;700`.
-
+### Tokens implementados
 ```css
-@font-face {
-  font-family: 'Rajdhani';
-  src: url('/fonts/Rajdhani-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Rajdhani';
-  src: url('/fonts/Rajdhani-Bold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
-  --font-title: 'Rajdhani', sans-serif; /* 700 */
-  --font-body: 'Rajdhani', sans-serif;  /* 400 */
+  --preto:#000000; --branco:#e8eaf0; --verde:#00a650;
+  --vermelho:#eb0037; --amarelo:#ffe600; --cinza:#333333; --linha:#2e2e2e;
+  --azul:#2f6bff; --laranja:#ff7a00; --rosa:#ff4fa3; --roxo:#a855f7; --ciano:#01d7e6;
+  --fonte:"VT323", monospace;
 }
-
-h1, h2, h3, h4, h5, h6 { font-family: var(--font-title); font-weight: 700; }
-body { font-family: var(--font-body); font-weight: 400; }
 ```
+Os aliases legados (`--cp-bg`, `--cp-surface`, `--cp-red`, `--cp-cyan`, `--cp-yellow`, `--cp-text`, `--cp-dim`, `--cp-line`) continuam disponíveis em `src/app/globals.css`, mapeados para a nova paleta (`--cp-cyan` → verde `#00a650`).
 
-> Prevalência: em caso de conflito com os documentos de tarefa existentes, as regras deste arquivo têm prioridade.
+> Prevalência: em caso de conflito com os documentos de tarefa existentes, as regras deste arquivo e do `novaidentidade.zip` têm prioridade.

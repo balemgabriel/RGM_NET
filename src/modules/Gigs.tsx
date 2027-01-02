@@ -19,7 +19,7 @@ const CANAL_TRAMPO_LABEL: Record<CanalTrampoStatus, string> = {
 const CANAL_TRAMPO_COLOR: Record<CanalTrampoStatus, string> = {
   disponivel: "var(--cp-cyan)",
   ativa: "var(--cp-red)",
-  concluida: "#4ade80",
+  concluida: "#00a650",
   falha: "var(--cp-yellow)",
 };
 
@@ -33,7 +33,7 @@ const STATUS_LABEL: Record<GigStatus, string> = {
 const STATUS_COLOR: Record<GigStatus, string> = {
   disponivel: "var(--cp-cyan)",
   ativa: "var(--cp-red)",
-  concluida: "#4ade80",
+  concluida: "#00a650",
   falha: "var(--cp-yellow)",
 };
 

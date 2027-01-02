@@ -11,7 +11,7 @@ export const INITIAL_STATE: AgentState = {
       id: "arasaka",
       nome: "Arasaka Porto Alegre",
       sigla: "ARSK",
-      corHex: "#fcee0a",
+      corHex: "#ffe600",
       descricao:
         "Divisão regional de segurança corporativa. Controla o 4º Distrito e os corredores logísticos da BR-116.",
     },
@@ -19,7 +19,7 @@ export const INITIAL_STATE: AgentState = {
       id: "conexao-guaitba",
       nome: "Conexão Guaíba",
       sigla: "CNX",
-      corHex: "#00f0ff",
+      corHex: "#00a650",
       descricao:
         "Coletivo de netrunners e contrabandistas que opera nas docas e no Centro Histórico.",
     },
@@ -27,7 +27,7 @@ export const INITIAL_STATE: AgentState = {
       id: "milicia-orla",
       nome: "Milícia da Orla",
       sigla: "MIL",
-      corHex: "#ff003c",
+      corHex: "#eb0037",
       descricao:
         "Grupo armado que cobra pedágio informal na Zona Sul e protege rotas de transporte corp.",
     },
@@ -35,7 +35,7 @@ export const INITIAL_STATE: AgentState = {
       id: "independentes",
       nome: "Independentes",
       sigla: "IND",
-      corHex: "#9ca3af",
+      corHex: "#a3a3a3",
       descricao:
         "Fixers, ripperdocs e sobreviventes sem vínculo corporativo. Sobrevivem de serviços e favores.",
     },

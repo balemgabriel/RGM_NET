@@ -559,7 +559,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
   const roleKit = CPR_ROLE_KITS[roleId];
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/80 p-2 backdrop-blur-sm sm:p-4">
+    <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/90 p-2 sm:p-4">
       <div className="mx-auto w-full max-w-4xl pb-8">
         <HudPanel brackets elevated label="// CRIADOR DE PERSONAGEM" code="CP.RED.2045">
           <div className="p-3 sm:p-4">
@@ -593,7 +593,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                   onClick={() => setStep(index)}
                   className={`hud-label shrink-0 border px-2 py-1 text-[10px] transition-colors ${
                     step === index
-                      ? "border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.1)] text-[var(--cp-cyan)]"
+                      ? "border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.1)] text-[var(--cp-cyan)]"
                       : "border-[var(--cp-line)] text-[var(--cp-dim)] hover:text-white"
                   }`}
                 >
@@ -640,7 +640,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                           onClick={() => changeMethod(m.id)}
                           className={`border p-2.5 text-left transition-colors ${
                             selected
-                              ? "border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.1)]"
+                              ? "border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.1)]"
                               : "border-[var(--cp-line)] hover:border-[var(--cp-cyan)]"
                           }`}
                         >
@@ -674,7 +674,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                           onClick={() => changeRole(r.id)}
                           className={`border p-2.5 text-left transition-colors ${
                             selected
-                              ? "border-[var(--cp-red)] bg-[rgba(255,0,60,0.1)]"
+                              ? "border-[var(--cp-red)] bg-[rgba(235,0,55,0.1)]"
                               : "border-[var(--cp-line)] hover:border-[var(--cp-cyan)]"
                           }`}
                         >
@@ -694,7 +694,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
 
-                <div className="border border-[var(--cp-red)]/50 bg-[rgba(255,0,60,0.06)] p-2.5">
+                <div className="border border-[var(--cp-red)]/50 bg-[rgba(235,0,55,0.06)] p-2.5">
                   <span className="hud-label text-[10px] text-[var(--cp-red)]">
                     // {role.nome} · {role.ability} · RANK 4
                   </span>
@@ -999,7 +999,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2 border border-[var(--cp-cyan)]/50 bg-[rgba(0,240,255,0.06)] p-2 text-xs">
+                <div className="flex items-center justify-between gap-2 border border-[var(--cp-cyan)]/50 bg-[rgba(0,166,80,0.06)] p-2 text-xs">
                   <span>
                     <b className="hud-label text-[var(--cp-cyan)]">LANGUAGE ({language || "IDIOMA"}): 4</b>{" "}
                     <span className="text-[var(--cp-dim)]">
@@ -1142,7 +1142,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
               <div className="space-y-3">
                 {method !== "complete" && roleKit && (
                   <div className="space-y-3">
-                    <div className="border border-[var(--cp-cyan)]/50 bg-[rgba(0,240,255,0.06)] p-2.5 text-xs">
+                    <div className="border border-[var(--cp-cyan)]/50 bg-[rgba(0,166,80,0.06)] p-2.5 text-xs">
                       <span className="hud-label block text-[10px] text-[var(--cp-cyan)]">
                         KIT FIXO DO PAPEL · {methodInfo.nome.toUpperCase()} · {role.nome.toUpperCase()}
                       </span>
@@ -1348,7 +1348,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                             key={item.id}
                             className={`border p-2 ${
                               qty > 0
-                                ? "border-[var(--cp-cyan)]/60 bg-[rgba(0,240,255,0.05)]"
+                                ? "border-[var(--cp-cyan)]/60 bg-[rgba(0,166,80,0.05)]"
                                 : "border-[var(--cp-line)]/70"
                             }`}
                           >
@@ -1629,7 +1629,7 @@ export function CharacterCreator({ onClose }: { onClose: () => void }) {
                 </div>
 
                 {errors.length > 0 && (
-                  <div className="border border-[var(--cp-yellow)] bg-[rgba(252,238,10,0.08)] p-2.5">
+                  <div className="border border-[var(--cp-yellow)] bg-[rgba(255,230,0,0.08)] p-2.5">
                     <span className="hud-label flex items-center gap-1 text-xs text-[var(--cp-yellow)]">
                       <AlertTriangle size={13} /> PENDÊNCIAS PARA FINALIZAR
                     </span>

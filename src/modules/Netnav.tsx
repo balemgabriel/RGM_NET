@@ -91,28 +91,28 @@ const RED_MAP_STYLE: StyleSpecification = {
     {
       id: "background",
       type: "background",
-      paint: { "background-color": "#07080d" },
+      paint: { "background-color": "#000000" },
     },
     {
       id: "landcover",
       type: "fill",
       source: "openmaptiles",
       "source-layer": "landcover",
-      paint: { "fill-color": "#0b0e16", "fill-opacity": 0.55 },
+      paint: { "fill-color": "#050505", "fill-opacity": 0.55 },
     },
     {
       id: "park",
       type: "fill",
       source: "openmaptiles",
       "source-layer": "park",
-      paint: { "fill-color": "#0b1316", "fill-opacity": 0.5 },
+      paint: { "fill-color": "#080808", "fill-opacity": 0.5 },
     },
     {
       id: "water",
       type: "fill",
       source: "openmaptiles",
       "source-layer": "water",
-      paint: { "fill-color": "#0a1520" },
+      paint: { "fill-color": "#0d0d0d" },
     },
     {
       id: "waterway",
@@ -120,7 +120,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       source: "openmaptiles",
       "source-layer": "waterway",
       paint: {
-        "line-color": "#162b3a",
+        "line-color": "#2e2e2e",
         "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.4, 16, 1.6],
       },
     },
@@ -131,9 +131,9 @@ const RED_MAP_STYLE: StyleSpecification = {
       "source-layer": "building",
       minzoom: 13,
       paint: {
-        "fill-color": "#1b0a13",
+        "fill-color": "#1a1a1a",
         "fill-opacity": 0.9,
-        "fill-outline-color": "rgba(255, 80, 105, 0.6)",
+        "fill-outline-color": "rgba(232,234,240,0.35)",
       },
     },
     // Casing (bordas escuras) das vias principais, por baixo do traçado vermelho
@@ -146,7 +146,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["==", "class", "motorway"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#2d0712",
+        "line-color": "#000000",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 9, 1.2, 13, 4.2, 17, 11],
       },
     },
@@ -159,7 +159,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["in", "class", "trunk", "primary"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#22060f",
+        "line-color": "#000000",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 0.9, 14, 2.8, 17, 7.5],
       },
     },
@@ -173,7 +173,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["in", "class", "service", "track", "path"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#3f101d",
+        "line-color": "#262626",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 13, 0.4, 16, 1.1, 19, 2.4],
       },
     },
@@ -186,7 +186,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["==", "class", "minor"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#7a1a31",
+        "line-color": "#3a3a3a",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 11, 0.4, 14, 1.2, 17, 2.8, 20, 5],
       },
     },
@@ -199,7 +199,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["==", "class", "tertiary"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#9c1e3c",
+        "line-color": "#555555",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 0.5, 14, 1.6, 17, 3.6, 20, 6.2],
       },
     },
@@ -212,7 +212,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["==", "class", "secondary"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#bd2145",
+        "line-color": "#7a7a7a",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 9, 0.6, 13, 1.8, 17, 4.4, 20, 7.5],
       },
     },
@@ -225,7 +225,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["in", "class", "trunk", "primary"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#e3244f",
+        "line-color": "#b8b8b8",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 8, 0.7, 12, 2.1, 16, 5, 19, 8.5],
       },
     },
@@ -238,7 +238,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       filter: ["==", "class", "motorway"],
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#ff003c",
+        "line-color": "#eb0037",
         "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 7, 0.9, 11, 2.5, 15, 6.2, 19, 10.5],
       },
     },
@@ -259,8 +259,8 @@ const RED_MAP_STYLE: StyleSpecification = {
         "text-max-width": 8,
       },
       paint: {
-        "text-color": "#b34a60",
-        "text-halo-color": "#07080d",
+        "text-color": "#a3a3a3",
+        "text-halo-color": "#000000",
         "text-halo-width": 1.2,
         "text-opacity": 0.85,
       },
@@ -283,8 +283,8 @@ const RED_MAP_STYLE: StyleSpecification = {
         "symbol-spacing": 320,
       },
       paint: {
-        "text-color": "#c25a6e",
-        "text-halo-color": "#07080d",
+        "text-color": "#a3a3a3",
+        "text-halo-color": "#000000",
         "text-halo-width": 1.1,
         "text-opacity": 0.85,
       },
@@ -294,14 +294,14 @@ const RED_MAP_STYLE: StyleSpecification = {
       id: "metro-outside-mask",
       type: "fill",
       source: "metro-outside",
-      paint: { "fill-color": "#050608", "fill-opacity": 1 },
+      paint: { "fill-color": "#000000", "fill-opacity": 1 },
     },
     {
       id: "metro-boundary",
       type: "line",
       source: "metro-cities",
       paint: {
-        "line-color": "#ff003c",
+        "line-color": "#eb0037",
         "line-opacity": 0.85,
         "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 11, 2.2, 14, 1.6],
         "line-dasharray": [3, 2],
@@ -350,7 +350,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       source: "canal-routes",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#050608",
+        "line-color": "#000000",
         "line-width": 7.5,
         "line-opacity": 0.85,
       },
@@ -372,7 +372,7 @@ const RED_MAP_STYLE: StyleSpecification = {
       source: "canal-route-draft",
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": "#00f0ff",
+        "line-color": "#00a650",
         "line-width": 3,
         "line-dasharray": [2, 2],
       },
@@ -383,8 +383,8 @@ const RED_MAP_STYLE: StyleSpecification = {
       source: "canal-route-draft",
       paint: {
         "circle-radius": 5,
-        "circle-color": "#00f0ff",
-        "circle-stroke-color": "#07080d",
+        "circle-color": "#00a650",
+        "circle-stroke-color": "#000000",
         "circle-stroke-width": 1.5,
       },
     },
@@ -392,19 +392,19 @@ const RED_MAP_STYLE: StyleSpecification = {
       id: "route-line",
       type: "line",
       source: "route",
-      paint: { "line-color": "#00f0ff", "line-width": 4, "line-blur": 1 },
+      paint: { "line-color": "#00a650", "line-width": 4, "line-blur": 1 },
     },
     {
       id: "draft-line",
       type: "line",
       source: "draft",
-      paint: { "line-color": "#fcee0a", "line-width": 2, "line-dasharray": [2, 2] },
+      paint: { "line-color": "#ffe600", "line-width": 2, "line-dasharray": [2, 2] },
     },
     {
       id: "draft-points",
       type: "circle",
       source: "draft",
-      paint: { "circle-radius": 4, "circle-color": "#fcee0a" },
+      paint: { "circle-radius": 4, "circle-color": "#ffe600" },
     },
   ],
 };
@@ -427,7 +427,7 @@ const TRAMPO_LABEL: Record<CanalTrampo["status"], string> = {
 const TRAMPO_COLOR: Record<CanalTrampo["status"], string> = {
   disponivel: "var(--cp-cyan)",
   ativa: "var(--cp-red)",
-  concluida: "#4ade80",
+  concluida: "#00a650",
   falha: "var(--cp-yellow)",
 };
 
@@ -459,17 +459,17 @@ function factionIconFor(faction?: { sigla: string; nome: string } | null) {
 
 function makeWaypointElement(kind: "origin" | "destination"): HTMLDivElement {
   const el = document.createElement("div");
-  const color = kind === "origin" ? "#ff003c" : "#00f0ff";
+  const color = kind === "origin" ? "#eb0037" : "#00a650";
+  const isOrigin = kind === "origin";
   el.style.cssText = [
-    `border:2px solid ${color}`,
-    "background:rgba(8,9,13,0.9)",
-    "color:" + color,
-    "font-family:Rajdhani,sans-serif",
-    "font-weight:700",
-    "font-size:10px",
-    "letter-spacing:0.08em",
-    "padding:2px 5px",
-    `box-shadow:0 0 10px ${color}66`,
+    "border:3px solid #e8eaf0",
+    `background:${isOrigin ? "#eb0037" : "#00a650"}`,
+    `color:${isOrigin ? "#ffffff" : "#000000"}`,
+    "font-family:VT323,monospace",
+    "font-size:18px",
+    "line-height:1",
+    "padding:1px 6px",
+    `box-shadow:4px 4px 0 ${color === "#eb0037" ? "#000000" : "#eb0037"}`,
   ].join(";");
   el.textContent = kind === "origin" ? "ORIGEM" : "DESTINO";
   return el;
@@ -479,16 +479,15 @@ function makeMissionElement(mission: CanalMission): HTMLDivElement {
   const el = document.createElement("div");
   el.style.cssText = [
     "display:flex;align-items:center;gap:4px",
-    "border:1px solid #ff003c",
-    "background:rgba(8,9,13,0.92)",
-    "color:#ff003c",
-    "font-family:Rajdhani,sans-serif",
-    "font-weight:700",
-    "font-size:10px",
-    "letter-spacing:0.06em",
-    "padding:2px 6px",
+    "border:3px solid #e8eaf0",
+    "background:#eb0037",
+    "color:#ffffff",
+    "font-family:VT323,monospace",
+    "font-size:18px",
+    "line-height:1",
+    "padding:1px 6px",
     "cursor:pointer",
-    "box-shadow:0 0 12px rgba(255,0,60,0.35)",
+    "box-shadow:4px 4px 0 #000000",
   ].join(";");
   el.textContent = `◈ ${mission.titulo.toUpperCase().slice(0, 22)}`;
   return el;
@@ -502,26 +501,26 @@ function makePoiElement(poi: CanalPoi): HTMLDivElement {
   const box = document.createElement("div");
   box.style.cssText = [
     "display:flex;align-items:center;justify-content:center",
-    "width:28px;height:28px",
-    `border:2px solid ${meta.cor}`,
-    "background:rgba(8,9,13,0.94)",
-    `color:${meta.cor}`,
-    "font-size:17px",
+    "width:34px;height:34px",
+    "border:3px solid #e8eaf0",
+    `background:${meta.cor}`,
+    "color:#000000",
+    "font-family:VT323,monospace",
+    "font-size:26px",
     "line-height:1",
-    `box-shadow:0 0 12px ${meta.cor}66`,
+    "box-shadow:3px 3px 0 #000000",
   ].join(";");
   box.textContent = meta.simbolo;
   const label = document.createElement("span");
   label.style.cssText = [
-    "font-family:Rajdhani,sans-serif",
-    "font-weight:700",
-    "font-size:9px",
-    "letter-spacing:0.06em",
-    "color:#fff",
-    "background:rgba(8,9,13,0.8)",
-    "padding:0 3px",
+    "font-family:VT323,monospace",
+    "font-size:18px",
+    "line-height:1",
+    "color:#000000",
+    "background:#ffe600",
+    "border:2px solid #e8eaf0",
+    "padding:0 4px",
     "white-space:nowrap",
-    "text-shadow:0 0 4px #000",
   ].join(";");
   label.textContent = poi.nome.toUpperCase().slice(0, 20);
   el.append(box, label);
@@ -532,16 +531,15 @@ function makeTrampoElement(trampo: CanalTrampo): HTMLDivElement {
   const el = document.createElement("div");
   el.style.cssText = [
     "display:flex;align-items:center;gap:4px",
-    "border:1px solid #fcee0a",
-    "background:rgba(8,9,13,0.92)",
-    "color:#fcee0a",
-    "font-family:Rajdhani,sans-serif",
-    "font-weight:700",
-    "font-size:10px",
-    "letter-spacing:0.05em",
-    "padding:2px 6px",
+    "border:3px solid #e8eaf0",
+    "background:#ffe600",
+    "color:#000000",
+    "font-family:VT323,monospace",
+    "font-size:18px",
+    "line-height:1",
+    "padding:1px 6px",
     "cursor:pointer",
-    "box-shadow:0 0 12px rgba(252,238,10,0.3)",
+    "box-shadow:4px 4px 0 #eb0037",
   ].join(";");
   el.textContent = `€$ ${trampo.titulo.toUpperCase().slice(0, 20)}`;
   return el;
@@ -552,17 +550,16 @@ function makeRouteLabelElement(route: CanalRoute): HTMLDivElement {
   const el = document.createElement("div");
   el.style.cssText = [
     "display:flex;align-items:center;gap:4px",
-    `border:1px solid ${meta.cor}`,
-    "background:rgba(8,9,13,0.9)",
-    `color:${meta.cor}`,
-    "font-family:Rajdhani,sans-serif",
-    "font-weight:700",
-    "font-size:9px",
-    "letter-spacing:0.06em",
+    "border:3px solid #e8eaf0",
+    `background:${meta.cor}`,
+    "color:#000000",
+    "font-family:VT323,monospace",
+    "font-size:18px",
+    "line-height:1",
     "padding:1px 5px",
     "cursor:pointer",
     "white-space:nowrap",
-    `box-shadow:0 0 10px ${meta.cor}55`,
+    "box-shadow:4px 4px 0 #000000",
   ].join(";");
   el.textContent = `${meta.simbolo} ${route.nome.toUpperCase().slice(0, 18)}`;
   return el;
@@ -572,12 +569,11 @@ function makeCityLabelElement(nome: string): HTMLDivElement {
   const el = document.createElement("div");
   el.style.cssText = [
     "pointer-events:none",
-    "color:rgba(255,0,60,0.42)",
-    "font-family:Rajdhani,sans-serif",
-    "font-weight:700",
-    "font-size:11px",
-    "letter-spacing:0.24em",
-    "text-shadow:0 0 6px rgba(8,9,13,0.9)",
+    "color:#e8eaf0",
+    "font-family:VT323,monospace",
+    "font-size:20px",
+    "letter-spacing:0.18em",
+    "text-shadow:2px 2px 0 #000000",
     "white-space:nowrap",
   ].join(";");
   el.textContent = nome.toUpperCase();
@@ -1348,7 +1344,7 @@ export function NetnavModule() {
     ? state.factions.find((f) => f.nome === activeTerritory.faccao) ?? null
     : null;
   const ActiveFactionIcon = factionIconFor(activeFaction);
-  const activeFactionColor = activeFaction?.corHex ?? activeTerritory?.corHex ?? "#ff003c";
+  const activeFactionColor = activeFaction?.corHex ?? activeTerritory?.corHex ?? "#eb0037";
   const canEditFaction = Boolean(gmMode && gmTerritory);
 
   return (
@@ -1361,7 +1357,7 @@ export function NetnavModule() {
       {/* CARD DO BAIRRO (canto direito): hover comum; no Modo Mestre fica fixo e editável */}
       {activeTerritory && (
         <div
-          className={`absolute right-2 top-1/2 z-20 flex min-h-36 w-40 -translate-y-1/2 flex-col justify-between border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] p-2.5 shadow-[0_0_18px_rgba(0,0,0,0.55)] backdrop-blur-md sm:right-3 sm:w-44 ${
+          className={`absolute right-2 top-1/2 z-20 flex min-h-36 w-44 -translate-y-1/2 flex-col justify-between border-2 border-[var(--branco)] bg-black p-2.5 shadow-[4px_4px_0_var(--vermelho)] sm:right-3 sm:w-48 ${
             canEditFaction ? "pointer-events-auto" : "pointer-events-none"
           }`}
           style={{ borderLeftColor: activeFactionColor, borderLeftWidth: 2 }}
@@ -1418,7 +1414,7 @@ export function NetnavModule() {
               </button>
 
               {factionMenuOpen && (
-                <div className="mt-1.5 space-y-1 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.96)] p-1">
+                <div className="mt-1.5 space-y-1 border border-[var(--cp-line)] bg-black p-1">
                   {state.factions.map((faction) => {
                     const Icon = factionIconFor(faction);
                     const current = faction.nome === activeTerritory.faccao;
@@ -1476,11 +1472,11 @@ export function NetnavModule() {
       {/* BARRA SUPERIOR DO MAPA (abaixo do header flutuante) */}
       <div
         className={`pointer-events-none absolute inset-x-2 z-10 space-y-2 ${
-          gmMode ? "top-[102px]" : "top-[62px]"
+          gmMode ? "top-[124px]" : "top-[72px]"
         }`}
       >
-        <div className="pointer-events-auto flex items-center justify-between gap-2 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.92)] px-2.5 py-1.5 backdrop-blur-sm">
-          <span className="hud-label text-xs text-[var(--cp-red)]">NETNAV // RANGE POA-METRO</span>
+        <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 border-2 border-[var(--branco)] bg-black px-2.5 py-1 shadow-[4px_4px_0_var(--vermelho)]">
+          <span className="hud-label text-sm text-[var(--cp-red)]">NETNAV // RANGE POA-METRO</span>
           <div className="flex gap-1.5">
             <button
               type="button"
@@ -1532,8 +1528,8 @@ export function NetnavModule() {
         </div>
 
         {gmMode && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 border border-[var(--cp-red)]/50 bg-[rgba(8,9,13,0.94)] px-2 py-1.5">
-            <span className="hud-label text-[10px] text-[var(--cp-red)]">GM:</span>
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 border-2 border-[var(--vermelho)] bg-black px-2 py-1 shadow-[4px_4px_0_var(--vermelho)]">
+            <span className="hud-label text-[10px] text-[var(--vermelho)]">GM:</span>
             <button
               type="button"
               className={`hud-label flex items-center gap-1 border px-1.5 py-0.5 text-[10px] ${
@@ -1558,7 +1554,7 @@ export function NetnavModule() {
                     coordinates: drawnPoints,
                     nome: "",
                     faccao: state.factions[0]?.nome ?? "Independentes",
-                    corHex: "#ff003c",
+                    corHex: "#eb0037",
                     nivelPerigo: 2,
                     controlePercentual: 50,
                     descricao: "",
@@ -1573,17 +1569,17 @@ export function NetnavModule() {
         )}
 
         {clickMode === "draw-territory" && (
-          <div className="pointer-events-none border border-[var(--cp-yellow)] bg-[rgba(252,238,10,0.12)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
+          <div className="pointer-events-none border border-[var(--cp-yellow)] bg-[rgba(255,230,0,0.12)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
             // CLIQUE PARA MARCAR VÉRTICES ({drawnPoints.length}) · MÍN. 3
           </div>
         )}
         {(clickMode === "pick-origin" || clickMode === "pick-destination") && (
-          <div className="pointer-events-none border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.12)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
+          <div className="pointer-events-none border border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.12)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
             // CLIQUE NO MAPA PARA DEFINIR {clickMode === "pick-origin" ? "ORIGEM" : "DESTINO"}
           </div>
         )}
         {missionCoordPick && (
-          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-red)] bg-[rgba(255,0,60,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-red)]">
+          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-red)] bg-[rgba(235,0,55,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-red)]">
             <span>// CLIQUE NO MAPA PARA POSICIONAR A MISSÃO DO CANAL</span>
             <button type="button" onClick={cancelMissionCoordPick} aria-label="Cancelar">
               <X size={12} />
@@ -1591,7 +1587,7 @@ export function NetnavModule() {
           </div>
         )}
         {poiCoordPick && (
-          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
+          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
             <span>// CLIQUE NO MAPA PARA POSICIONAR O POI DO CANAL</span>
             <button type="button" onClick={cancelPoiCoordPick} aria-label="Cancelar">
               <X size={12} />
@@ -1599,7 +1595,7 @@ export function NetnavModule() {
           </div>
         )}
         {trampoCoordPick && (
-          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-yellow)] bg-[rgba(252,238,10,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
+          <div className="pointer-events-auto flex items-center justify-between border border-[var(--cp-yellow)] bg-[rgba(255,230,0,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
             <span>// CLIQUE NO MAPA PARA POSICIONAR O TRAMPO DO CANAL</span>
             <button type="button" onClick={cancelTrampoCoordPick} aria-label="Cancelar">
               <X size={12} />
@@ -1607,7 +1603,7 @@ export function NetnavModule() {
           </div>
         )}
         {routeDraftMeta && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2 border border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.15)] px-2 py-1 text-xs hud-label text-[var(--cp-cyan)]">
             <span>
               // TRAÇANDO {routeTypeMeta(routeDraftMeta.tipo).nome.toUpperCase()} ·{" "}
               {routeDraftMeta.nome.toUpperCase()} · {routeDraftPoints.length} PONTO(S)
@@ -1623,7 +1619,7 @@ export function NetnavModule() {
               </button>
               <button
                 type="button"
-                className="border border-[var(--cp-cyan)] bg-[rgba(0,240,255,0.18)] px-1.5 disabled:opacity-30"
+                className="border border-[var(--cp-cyan)] bg-[rgba(0,166,80,0.18)] px-1.5 disabled:opacity-30"
                 disabled={routeDraftPoints.length < 2}
                 onClick={() => finishRouteDrawing()}
               >
@@ -1640,7 +1636,7 @@ export function NetnavModule() {
           </div>
         )}
         {rangeWarning && (
-          <div className="pointer-events-none border border-[var(--cp-yellow)] bg-[rgba(252,238,10,0.14)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
+          <div className="pointer-events-none border border-[var(--cp-yellow)] bg-[rgba(255,230,0,0.14)] px-2 py-1 text-xs hud-label text-[var(--cp-yellow)]">
             // {rangeWarning} · POA · VIAMÃO · CANOAS · ALVORADA · GUAÍBA
           </div>
         )}
@@ -1653,7 +1649,7 @@ export function NetnavModule() {
         !selectedPoi &&
         !selectedTrampo &&
         !selectedRoute && (
-        <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+        <div className="absolute inset-x-2 bottom-[90px] z-20 max-h-[55%] overflow-y-auto">
           <HudPanel brackets elevated label="// MISSÃO DO CANAL" code="FLAVOR.ONLY">
             <div className="p-3">
               <div className="mb-2 flex items-start justify-between gap-2">
@@ -1711,7 +1707,7 @@ export function NetnavModule() {
         !selectedMission &&
         !selectedTrampo &&
         !selectedRoute && (
-          <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+          <div className="absolute inset-x-2 bottom-[90px] z-20 max-h-[55%] overflow-y-auto">
             <HudPanel brackets elevated label="// POI DO CANAL" code="CANAL.POI">
               <div className="p-3">
                 <div className="mb-2 flex items-start gap-2">
@@ -1859,7 +1855,7 @@ export function NetnavModule() {
         !selectedMission &&
         !selectedPoi &&
         !selectedRoute && (
-          <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+          <div className="absolute inset-x-2 bottom-[90px] z-20 max-h-[55%] overflow-y-auto">
             <HudPanel brackets elevated label="// TRAMPO DO CANAL" code="CANAL.JOB">
               <div className="p-3">
                 <div className="mb-2 flex items-start justify-between gap-2">
@@ -1970,7 +1966,7 @@ export function NetnavModule() {
         !selectedMission &&
         !selectedPoi &&
         !selectedTrampo && (
-          <div className="absolute inset-x-2 bottom-[76px] z-20 max-h-[55%] overflow-y-auto">
+          <div className="absolute inset-x-2 bottom-[90px] z-20 max-h-[55%] overflow-y-auto">
             <HudPanel brackets elevated label="// ROTA DO CANAL" code="CANAL.RTE">
               <div className="p-3">
                 <div className="mb-2 flex items-start gap-2">
@@ -2032,7 +2028,7 @@ export function NetnavModule() {
         !selectedRoute && (
         <div
           id="netnav-route-panel"
-          className="absolute inset-x-2 bottom-[76px] z-20 max-h-[68%] overflow-y-auto"
+          className="absolute inset-x-2 bottom-[90px] z-20 max-h-[68%] overflow-y-auto"
         >
           <HudPanel brackets elevated label="// TRAÇAR ROTA" code="OSRM.POA">
             <div className={routeMinimized ? "px-3 py-2" : "space-y-2.5 p-3"}>
@@ -2201,7 +2197,7 @@ export function NetnavModule() {
                 <p className="text-[10px] hud-label text-[var(--cp-red)]">{routeError}</p>
               )}
               {route && (
-                <div className="border border-[var(--cp-cyan)]/50 bg-[rgba(0,240,255,0.06)] p-2.5">
+                <div className="border border-[var(--cp-cyan)]/50 bg-[rgba(0,166,80,0.06)] p-2.5">
                   <div className="flex items-center justify-between text-sm">
                     <span className="num text-[var(--cp-cyan)]">
                       {route.distanceKm.toFixed(1)} KM
@@ -2232,7 +2228,7 @@ export function NetnavModule() {
 
       {/* FORMULÁRIO DE TERRITÓRIO (GM) */}
       {territoryForm && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/90 p-3">
           <HudPanel brackets elevated label="// GM · NOVO TERRITÓRIO" code="GEO.POLY" className="w-full max-w-sm">
             <form onSubmit={saveTerritoryForm} className="space-y-2 p-3">
               <label className="block">

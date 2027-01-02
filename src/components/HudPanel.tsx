@@ -9,30 +9,37 @@ interface HudPanelProps {
   label?: string;
 }
 
+function slug(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+}
+
+/** Janela de terminal: barra de título branca com nome de arquivo. */
 export function HudPanel({
   children,
   className = "",
   elevated = false,
-  brackets = false,
   code,
   label,
 }: HudPanelProps) {
+  const filename = label
+    ? `${slug(label.replace(/^\/\/\s*/, "")) || "terminal"}.exe`
+    : code
+      ? `${slug(code) || "terminal"}.log`
+      : null;
+
   return (
     <section
       className={`hud-panel ${elevated ? "hud-panel-elevated" : ""} ${className}`}
     >
-      {brackets && (
-        <>
-          <span className="hud-bracket-tl" />
-          <span className="hud-bracket-tr" />
-          <span className="hud-bracket-bl" />
-          <span className="hud-bracket-br" />
-        </>
-      )}
       {(label || code) && (
-        <header className="flex items-center justify-between gap-2 border-b border-[var(--cp-line)] px-3 py-1.5 text-[11px] hud-label">
-          <span className="text-[var(--cp-cyan)]">{label ?? "//"}</span>
-          {code && <span className="text-[var(--cp-dim)] num">{code}</span>}
+        <header className="hud-window-bar hud-label">
+          <span className="hud-window-title">{filename}</span>
+          {label && code && <span className="hud-window-code">[{code}]</span>}
         </header>
       )}
       {children}

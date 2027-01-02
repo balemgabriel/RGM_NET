@@ -4,11 +4,11 @@ Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropol
 
 ## Stack
 - Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
-- MapLibre GL JS com **estilo vetorial próprio em código** (MapLibre Style Spec em tons de vermelho, sem estilo remoto e sem API key) sobre tiles vetoriais OpenFreeMap/OpenMapTiles + OSRM (rotas) + Nominatim (busca restrita ao RS)
+- MapLibre GL JS com **estilo vetorial próprio em código** (MapLibre Style Spec em preto puro, cinzas/branco e vermelho `#eb0037`, sem estilo remoto e sem API key) sobre tiles vetoriais OpenFreeMap/OpenMapTiles + OSRM (rotas) + Nominatim (busca restrita ao RS)
 - Pegadas de edificações (contornos das casas): `public/metro-buildings.pmtiles` (~17,6 MB, PMTiles servido localmente via protocolo PMTiles) gerado a partir do **Overture Maps 2026-12-16.0** (CDLA-Permissive 2.0), cobrindo toda a região metropolitana mesmo onde o OSM é incompleto (ex.: bairros de Viamão)
 - Persistência do estado em `localStorage` com exportação/importação de JSON
 - Sessões do Canal em `localStorage` + identidade por aba em `sessionStorage` + sincronização via `BroadcastChannel`
-- Tipografia: **Rajdhani Bold (700)** para títulos e **Rajdhani Regular (400)** para corpo (arquivos em `public/fonts/`)
+- Tipografia: **VT323** (peso único, arquivos locais em `public/fonts/`) — identidade visual definida em `DOCS/novaidentidade.zip` (terminal hacker brutalista/bitmap: preto puro, bordas brancas de 2–3px, cantos retos, sombra dura vermelha, botões chapados verde/vermelho/amarelo e dither bitmap Bayer 4×4)
 
 ## Rodar localmente
 ```bash
@@ -26,6 +26,16 @@ npm run start
 - Script `postinstall` copia o worker ESM do MapLibre para `public/maplibre-gl-worker.mjs`.
 - Sem variáveis de ambiente obrigatórias; mapa vetorial (OpenFreeMap/OpenMapTiles), rotas (OSRM) e busca (Nominatim) usam serviços públicos sem chave de API. As edificações vêm do PMTiles local em `public/` (o servidor precisa aceitar HTTP Range).
 - O estilo é definido localmente em `src/modules/Netnav.tsx` (`RED_MAP_STYLE`) e carregado como blob URL, sem depender do estilo remoto do provedor.
+
+## Identidade Visual
+Segue o manual `DOCS/novaidentidade.zip` (`identidade.md`, `cores.md`, `componentes.md`):
+- **Fonte:** `VT323` (peso único), hierarquia por tamanho e cor — título 48px, subtítulo 32px, texto 22px, mínimo 18px.
+- **Cores:** preto `#000000` de fundo, branco `#e8eaf0` de texto, verde `#00a650` (ok/online/executar), vermelho `#eb0037` (marca/alerta/cancelar), amarelo `#ffe600` (dinheiro/aviso/seleção) e cinza `#333333`/linha `#2e2e2e`; secundárias (azul, laranja, rosa, roxo, ciano) apenas em facções, categorias e mapa.
+- **Geometria:** cantos retos (`border-radius: 0`), bordas de 2–3px, sem blur/degradê liso, sombra dura (`8px 8px 0 var(--vermelho)`).
+- **Janelas:** `HudPanel` usa barra de título branca com texto preto e nome de arquivo (`canal_sessao.exe [RGM.LINK]`), borda branca e sombra dura.
+- **Botões:** caixa alta 26px, borda branca 3px e fundo chapado — `.hud-btn-primary` verde (executar), `.hud-btn-danger` vermelho (cancelar/excluir), `.hud-btn` preto/amarelo no hover.
+- **Dither bitmap:** componente `BitmapDither` (Bayer 4×4, pixels de 8px) usado como decoração de canto no menu principal — nunca atrás de texto.
+- **Acessibilidade:** foco visível em amarelo e animações desligadas com `prefers-reduced-motion`.
 
 ## Layout
 - **Menu principal** ao abrir o app (e pelo botão `☰` no canto superior esquerdo do header): `ABRIR NETNAV // MAPA`, `CRIAR PERSONAGEM` (abre o criador direto na aba `FICHA`), `CANAL // CRIAR SESSÃO` e `ENTRAR EM SESSÃO`. Mostra o agente ativo e a sessão do Canal atual.

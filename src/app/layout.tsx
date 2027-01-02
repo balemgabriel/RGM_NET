@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08090d",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -31,11 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR">
       <body>
         <AgentProvider>
-          <CanalProvider>
-            <div className="hud-bitmap-gradient" aria-hidden="true" />
-            <div className="hud-atmosphere" aria-hidden="true" />
-            {children}
-          </CanalProvider>
+          <CanalProvider>{children}</CanalProvider>
         </AgentProvider>
       </body>
     </html>

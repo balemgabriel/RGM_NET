@@ -14,7 +14,6 @@ import {
   ShieldAlert,
   Upload,
   UserRound,
-  X,
 } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { useAgent } from "@/context/AgentContext";
@@ -25,6 +24,7 @@ import { CodexModule } from "@/modules/Codex";
 import { FichaModule } from "@/modules/Ficha";
 import { GigsModule } from "@/modules/Gigs";
 import { GlitchText } from "@/components/GlitchText";
+import { BitmapDither } from "@/components/BitmapDither";
 
 const NetnavModule = dynamic(
   () => import("@/modules/Netnav").then((m) => m.NetnavModule),
@@ -106,22 +106,25 @@ export function AgentShell() {
 
       {/* TOPO FLUTUANTE: relógio, Eddies, Canal e GM_OVERRIDE */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 space-y-1.5 px-2 pt-2">
-        <div className="pointer-events-auto flex items-center justify-between gap-2 border border-[var(--cp-line)] bg-[rgba(8,9,13,0.94)] px-2.5 py-1.5 backdrop-blur-md">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="pointer-events-auto flex items-center justify-between gap-1.5 border-2 border-[var(--branco)] bg-black px-1.5 py-1 shadow-[4px_4px_0_var(--vermelho)] sm:gap-2 sm:px-2.5">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               onClick={() => setHomeOpen(true)}
-              className="flex h-7 w-7 shrink-0 items-center justify-center border border-[var(--cp-line)] text-[var(--cp-cyan)] hover:border-[var(--cp-cyan)]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-[var(--branco)] bg-black text-[var(--branco)] hover:bg-[var(--amarelo)] hover:text-black"
               aria-label="Abrir menu principal"
               title="Menu principal"
             >
-              <Menu size={14} />
+              <Menu size={16} />
             </button>
-            <span className="hud-label hidden text-base leading-none tracking-[0.14em] text-[var(--cp-red)] sm:inline">
+            <span className="hud-label hidden text-xl leading-none text-[var(--cp-red)] sm:inline">
               RGM<span className="text-[var(--cp-yellow)]">_</span>NET
             </span>
-            <div className="flex items-center gap-1.5">
-              <label className="hud-label text-[10px] text-[var(--cp-dim)]" htmlFor="game-clock">
+            <div className="flex items-center gap-1">
+              <label
+                className="hud-label hidden text-[10px] text-[var(--cp-dim)] sm:inline"
+                htmlFor="game-clock"
+              >
                 HORA
               </label>
               <input
@@ -129,40 +132,42 @@ export function AgentShell() {
                 value={state.gameTime}
                 onChange={(e) => setGameTime(e.target.value)}
                 maxLength={5}
-                className="hud-input num w-14 px-1 py-0 text-sm font-bold text-[var(--cp-cyan)]"
+                className="hud-input num w-11 px-1 py-0 text-center text-base text-[var(--cp-cyan)] sm:w-14"
                 aria-label="Relógio in-game editável"
               />
             </div>
-            <div className="hidden items-center gap-1 min-[390px]:flex">
-              <span className="hud-label text-[10px] text-[var(--cp-dim)]">€$</span>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="hud-label hidden text-[10px] text-[var(--cp-dim)] sm:inline">
+                €$
+              </span>
               {gmMode ? (
                 <input
                   type="number"
                   value={state.eddies}
                   onChange={(e) => setEddies(Number(e.target.value) || 0)}
-                  className="hud-input num w-20 px-1 py-0 text-right text-sm font-bold text-[var(--cp-red)]"
+                  className="hud-input num w-16 px-1 py-0 text-right text-base text-[var(--cp-red)] sm:w-20"
                   aria-label="Saldo em Eddies"
                 />
               ) : (
                 <GlitchText
                   value={state.eddies.toLocaleString("pt-BR")}
-                  className="text-sm font-bold text-[var(--cp-red)]"
+                  className="text-base text-[var(--cp-red)]"
                 />
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setCanalOpen(true)}
-              className={`hud-label flex items-center gap-1 border px-2 py-1 text-[11px] ${
+              className={`hud-label flex items-center gap-1 border-2 px-1.5 py-0.5 text-[11px] sm:px-2 ${
                 session
-                  ? "border-[var(--cp-red)] text-[var(--cp-red)]"
-                  : "border-[var(--cp-cyan)]/60 text-[var(--cp-cyan)]"
+                  ? "border-[var(--branco)] bg-[var(--vermelho)] text-white"
+                  : "border-[var(--branco)] bg-black text-[var(--verde)] hover:bg-[var(--verde)] hover:text-black"
               }`}
               aria-label="Abrir Canal da sessão"
             >
-              <Radio size={12} />
+              <Radio size={14} />
               {session ? session.code : "CANAL"}
             </button>
             <button
@@ -170,54 +175,54 @@ export function AgentShell() {
               onClick={() =>
                 gmMode ? lockGm() : (setPinModal(true), setPinError(false))
               }
-              className={`hud-label flex items-center gap-1 border px-2 py-1 text-[11px] ${
+              className={`hud-label flex items-center gap-1 border-2 px-1.5 py-0.5 text-[11px] sm:px-2 ${
                 gmMode
-                  ? "border-[var(--cp-red)] bg-[var(--cp-red)] text-[#050608]"
-                  : "border-[var(--cp-yellow)]/60 text-[var(--cp-yellow)]"
+                  ? "border-[var(--branco)] bg-[var(--vermelho)] text-white"
+                  : "border-[var(--amarelo)] bg-black text-[var(--amarelo)] hover:bg-[var(--amarelo)] hover:text-black"
               }`}
             >
-              {gmMode ? <Lock size={12} /> : <ShieldAlert size={12} />}
+              {gmMode ? <Lock size={14} /> : <ShieldAlert size={14} />}
               {gmMode ? "GM: ON" : "GM_OVERRIDE"}
             </button>
           </div>
         </div>
 
         {gmMode && (
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 border border-[var(--cp-red)]/50 bg-[rgba(8,9,13,0.94)] px-2.5 py-1.5 backdrop-blur-md">
-            <span className="hud-label mr-auto text-[10px] text-[var(--cp-red)]">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 border-2 border-[var(--vermelho)] bg-black px-2.5 py-1 shadow-[4px_4px_0_var(--vermelho)]">
+            <span className="hud-label mr-auto text-[10px] text-[var(--vermelho)]">
               // MODO MESTRE
             </span>
             <button
               type="button"
-              className="hud-label flex items-center gap-1 border border-[var(--cp-line)] px-1.5 py-0.5 text-[10px] hover:border-[var(--cp-cyan)]"
+              className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
               onClick={() => exportJson("rgm_net_mapa.json", { territories: state.territories })}
             >
-              <Download size={11} /> MAPA
+              <Download size={13} /> MAPA
             </button>
             <button
               type="button"
-              className="hud-label flex items-center gap-1 border border-[var(--cp-line)] px-1.5 py-0.5 text-[10px] hover:border-[var(--cp-cyan)]"
+              className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
               onClick={() => exportJson("rgm_net_gigs.json", state.gigs)}
             >
-              <Download size={11} /> TRAMPOS
+              <Download size={13} /> TRAMPOS
             </button>
             <button
               type="button"
-              className="hud-label flex items-center gap-1 border border-[var(--cp-line)] px-1.5 py-0.5 text-[10px] hover:border-[var(--cp-cyan)]"
+              className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
               onClick={() => exportJson("rgm_net_backup.json")}
             >
-              <Download size={11} /> ALL
+              <Download size={13} /> ALL
             </button>
             <button
               type="button"
-              className="hud-label flex items-center gap-1 border border-[var(--cp-line)] px-1.5 py-0.5 text-[10px] hover:border-[var(--cp-cyan)]"
+              className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
               onClick={() => fileRef.current?.click()}
             >
-              <Upload size={11} /> IMPORT
+              <Upload size={13} /> IMPORT
             </button>
             <button
               type="button"
-              className="hud-label flex items-center gap-1 border border-[var(--cp-yellow)]/50 px-1.5 py-0.5 text-[10px] text-[var(--cp-yellow)] hover:bg-[rgba(252,238,10,0.12)]"
+              className="hud-label flex items-center gap-1 border-2 border-[var(--amarelo)] px-1.5 py-0.5 text-[10px] text-[var(--amarelo)] hover:bg-[var(--amarelo)] hover:text-black"
               onClick={() => {
                 if (window.confirm("Restaurar dados iniciais? O progresso local será perdido.")) {
                   resetState();
@@ -225,7 +230,7 @@ export function AgentShell() {
                 }
               }}
             >
-              <RotateCcw size={11} /> RESET
+              <RotateCcw size={13} /> RESET
             </button>
             <input
               ref={fileRef}
@@ -243,10 +248,10 @@ export function AgentShell() {
         <main
           key={tab}
           className={`absolute inset-x-0 z-20 overflow-y-auto px-2 py-2 sm:px-4 ${
-            gmMode ? "top-[102px]" : "top-[62px]"
-          } bottom-[70px]`}
+            gmMode ? "top-[124px]" : "top-[72px]"
+          } bottom-[86px]`}
         >
-          <div className="mx-auto w-full max-w-2xl border border-[var(--cp-line)] bg-[rgba(8,9,13,0.9)] shadow-[0_0_30px_rgba(0,0,0,0.55)] backdrop-blur-md">
+          <div className="mx-auto w-full max-w-2xl border-[3px] border-[var(--branco)] bg-black shadow-[8px_8px_0_var(--vermelho)]">
             {tab === "GIGS" && <GigsModule />}
             {tab === "FICHA" && <FichaModule />}
             {tab === "CODEX" && <CodexModule />}
@@ -256,7 +261,7 @@ export function AgentShell() {
 
       {/* NAVEGAÇÃO INFERIOR FLUTUANTE */}
       <nav
-        className="absolute inset-x-0 bottom-0 z-30 border-t border-[var(--cp-line)] bg-[rgba(8,9,13,0.96)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+        className="absolute inset-x-0 bottom-0 z-30 border-t-[3px] border-[var(--branco)] bg-black pb-[env(safe-area-inset-bottom)]"
         aria-label="Navegação principal"
       >
         <div className="mx-auto grid w-full max-w-2xl grid-cols-4">
@@ -267,17 +272,16 @@ export function AgentShell() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className={`relative flex flex-col items-center gap-0.5 py-2 transition-colors ${
-                  active ? "text-[var(--cp-red)]" : "text-[var(--cp-dim)] hover:text-white"
+                className={`relative flex flex-col items-center gap-0 border-r-2 border-[var(--linha)] px-1 py-1.5 last:border-r-0 ${
+                  active
+                    ? "bg-[var(--amarelo)] text-black"
+                    : "bg-black text-[var(--cp-dim)] hover:bg-[var(--branco)] hover:text-black"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
-                {active && (
-                  <span className="absolute inset-x-2 top-0 h-[3px] bg-[var(--cp-red)] shadow-[0_0_8px_var(--cp-red)]" />
-                )}
-                <Icon size={18} strokeWidth={active ? 2.4 : 1.7} />
+                <Icon size={20} strokeWidth={2} />
                 <span className="hud-label text-[11px]">{label}</span>
-                <span className="num text-[9px] tracking-wider opacity-70">{code}</span>
+                <span className="num text-[9px] opacity-80">{code}</span>
               </button>
             );
           })}
@@ -286,38 +290,51 @@ export function AgentShell() {
 
       {/* MODAL DE PIN DO MODO MESTRE */}
       {pinModal && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="hud-panel hud-panel-elevated w-full max-w-xs p-5" role="dialog" aria-modal="true">
-            <div className="mb-3 flex items-center gap-2 text-[var(--cp-yellow)]">
-              <ShieldAlert size={18} />
-              <h2 className="hud-label text-base">GM_OVERRIDE // PIN</h2>
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
+          <div className="hud-panel hud-panel-elevated w-full max-w-sm" role="dialog" aria-modal="true">
+            <div className="hud-window-bar hud-label">
+              <span className="hud-window-title">gm_override.exe</span>
+              <span className="hud-window-code">[PIN]</span>
             </div>
-            <p className="mb-3 text-sm text-[var(--cp-dim)]">
-              Acesso restrito ao Mestre. PIN padrão: <span className="num text-[var(--cp-cyan)]">2077</span>
-            </p>
-            <input
-              type="password"
-              inputMode="numeric"
-              autoFocus
-              value={pin}
-              onChange={(e) => {
-                setPin(e.target.value);
-                setPinError(false);
-              }}
-              onKeyDown={(e) => e.key === "Enter" && handleUnlock()}
-              placeholder="••••"
-              className="hud-input num mb-3 text-center text-2xl tracking-[0.4em]"
-            />
-            {pinError && (
-              <p className="mb-2 text-xs hud-label text-[var(--cp-yellow)]">// ACESSO NEGADO</p>
-            )}
-            <div className="flex gap-2">
-              <button type="button" className="hud-btn hud-btn-primary flex-1" onClick={handleUnlock}>
-                AUTORIZAR
-              </button>
-              <button type="button" className="hud-btn" onClick={() => setPinModal(false)}>
-                CANCELAR
-              </button>
+            <div className="p-3">
+              <div className="mb-3 flex items-center gap-2 text-[var(--amarelo)]">
+                <ShieldAlert size={20} />
+                <h2 className="hud-label text-lg">GM_OVERRIDE // PIN</h2>
+              </div>
+              <p className="mb-3 text-sm text-[var(--cp-dim)]">
+                Acesso restrito ao Mestre. PIN padrão:{" "}
+                <span className="num text-[var(--branco)]">2077</span>
+              </p>
+              <input
+                type="password"
+                inputMode="numeric"
+                autoFocus
+                value={pin}
+                onChange={(e) => {
+                  setPin(e.target.value);
+                  setPinError(false);
+                }}
+                onKeyDown={(e) => e.key === "Enter" && handleUnlock()}
+                placeholder="••••"
+                className="hud-input num mb-3 text-center text-2xl tracking-[0.4em]"
+              />
+              {pinError && (
+                <p className="mb-2 text-sm hud-label text-[var(--vermelho)]">
+                  // ACESSO NEGADO
+                </p>
+              )}
+              <div className="flex gap-2">
+                <button type="button" className="hud-btn hud-btn-primary flex-1" onClick={handleUnlock}>
+                  AUTORIZAR
+                </button>
+                <button
+                  type="button"
+                  className="hud-btn hud-btn-danger"
+                  onClick={() => setPinModal(false)}
+                >
+                  CANCELAR
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -325,137 +342,149 @@ export function AgentShell() {
 
       {/* MENU PRINCIPAL */}
       {homeOpen && (
-        <div className="absolute inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-sm sm:items-center">
-          <div className="my-auto w-full max-w-lg border border-[var(--cp-red)]/60 bg-[rgba(8,9,13,0.97)] shadow-[0_0_40px_rgba(255,0,60,0.25)]">
-            <div className="flex items-start justify-between gap-2 border-b border-[var(--cp-line)] px-4 py-3">
-              <div>
-                <p className="hud-label text-[10px] tracking-[0.25em] text-[var(--cp-dim)]">
-                  CYBERPUNK RED // AGENT OS
-                </p>
-                <h1 className="hud-label text-3xl leading-none tracking-[0.12em] text-[var(--cp-red)]">
-                  RGM<span className="text-[var(--cp-yellow)]">_</span>NET
-                </h1>
-                <p className="mt-1 text-xs text-[var(--cp-dim)]">
-                  Porto Alegre · Viamão · Canoas · Alvorada · Guaíba
-                </p>
-              </div>
+        <div className="absolute inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/90 p-3 sm:items-center">
+          <div className="my-auto w-full max-w-xl border-[3px] border-[var(--branco)] bg-black shadow-[8px_8px_0_var(--vermelho)]">
+            <div className="hud-window-bar hud-label">
+              <span className="hud-window-title">rgm_net.exe</span>
               <button
                 type="button"
+                className="hud-window-code cursor-pointer hover:underline"
                 onClick={() => setHomeOpen(false)}
-                className="flex h-7 w-7 items-center justify-center border border-[var(--cp-line)] text-[var(--cp-dim)] hover:border-[var(--cp-cyan)] hover:text-[var(--cp-cyan)]"
                 aria-label="Fechar menu e continuar"
                 title="Continuar no mapa"
               >
-                <X size={14} />
+                [X]
               </button>
             </div>
 
-            <div className="space-y-3 p-4">
-              <div className="flex flex-wrap gap-1.5 text-[10px] hud-label">
-                <span className="border border-[var(--cp-line)] px-2 py-1 text-[var(--cp-dim)]">
-                  AGENTE:{" "}
-                  <b className="text-[var(--cp-text)]">
+            <div className="p-3">
+              <p className="hud-label text-xs text-[var(--cp-dim)]">
+                // terminal de rede regional · poa-metro
+              </p>
+              <h1 className="hud-label mt-0.5 text-3xl leading-none text-[var(--vermelho)]">
+                RGM<span className="text-[var(--amarelo)]">_</span>NET
+              </h1>
+              <p className="mt-1 text-sm text-[var(--cp-dim)]">
+                Porto Alegre · Viamão · Canoas · Alvorada · Guaíba
+              </p>
+
+              <div className="mt-3 space-y-0.5 border-y-2 border-[var(--linha)] py-2 text-sm">
+                <p>
+                  <span className="text-[var(--cp-dim)]">{state.gameTime}</span>{" "}
+                  <span className="text-[var(--verde)]">SISTEMA&gt;</span>{" "}
+                  <span>nó POA-METRO conectado_</span>
+                </p>
+                <p>
+                  <span className="text-[var(--cp-dim)]">{state.gameTime}</span>{" "}
+                  <span className="text-[var(--cp-dim)]">AGENTE&gt;</span>{" "}
+                  <span>
                     {(() => {
                       const sheet =
                         state.sheets.find((s) => s.id === state.activeSheetId) ??
                         state.sheets[0];
-                      return sheet ? `${sheet.vulgo} · ${sheet.role}` : "NENHUM";
+                      return sheet
+                        ? `${sheet.vulgo} · ${sheet.role}`
+                        : "nenhum agente criado";
                     })()}
-                  </b>
-                </span>
-                <span className="border border-[var(--cp-line)] px-2 py-1 text-[var(--cp-dim)]">
-                  CANAL:{" "}
-                  <b className={session ? "text-[var(--cp-red)]" : "text-[var(--cp-text)]"}>
-                    {session ? `${session.code} · ${session.nome}` : "SEM SESSÃO"}
-                  </b>
-                </span>
+                  </span>
+                </p>
+                <p>
+                  <span className="text-[var(--cp-dim)]">{state.gameTime}</span>{" "}
+                  <span className={session ? "text-[var(--verde)]" : "text-[var(--amarelo)]"}>
+                    CANAL&gt;
+                  </span>{" "}
+                  <span>
+                    {session
+                      ? `${session.code} · ${session.nome} — online`
+                      : "sem sessão ativa"}
+                  </span>
+                </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-2">
+              <div className="mt-3 grid grid-cols-1 gap-2">
                 <button
                   type="button"
-                  className="flex items-center gap-3 border border-[var(--cp-red)]/60 bg-[rgba(255,0,60,0.06)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-red)] hover:bg-[rgba(255,0,60,0.14)]"
+                  className="flex items-center gap-3 border-[3px] border-[var(--branco)] bg-[var(--verde)] px-3 py-1.5 text-left text-black hover:translate-x-1 hover:shadow-[4px_4px_0_var(--branco)]"
                   onClick={() => {
                     setHomeOpen(false);
                     setTab("NETNAV");
                   }}
                 >
-                  <MapIcon size={22} className="shrink-0 text-[var(--cp-red)]" />
+                  <MapIcon size={26} className="shrink-0" />
                   <span className="min-w-0">
-                    <span className="hud-label block text-sm text-white">
+                    <span className="hud-label block text-lg leading-none">
                       ABRIR NETNAV // MAPA
                     </span>
-                    <span className="block text-[11px] text-[var(--cp-dim)]">
-                      Mapa interativo POA-METRO, territórios, rotas, POIs e missões do Canal.
+                    <span className="block text-xs leading-tight">
+                      Mapa POA-METRO, territórios, POIs, rotas e missões do Canal.
                     </span>
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  className="flex items-center gap-3 border border-[var(--cp-line)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-cyan)] hover:bg-[rgba(0,240,255,0.06)]"
+                  className="flex items-center gap-3 border-[3px] border-[var(--branco)] bg-[var(--amarelo)] px-3 py-1.5 text-left text-black hover:translate-x-1 hover:shadow-[4px_4px_0_var(--branco)]"
                   onClick={() => {
                     setHomeOpen(false);
                     setTab("FICHA");
                     requestOpenCreator();
                   }}
                 >
-                  <UserRound size={22} className="shrink-0 text-[var(--cp-cyan)]" />
+                  <UserRound size={26} className="shrink-0" />
                   <span className="min-w-0">
-                    <span className="hud-label block text-sm text-white">
+                    <span className="hud-label block text-lg leading-none">
                       CRIAR PERSONAGEM
                     </span>
-                    <span className="block text-[11px] text-[var(--cp-dim)]">
-                      Criador Cyberpunk RED: Complete Package, Edgerunner ou Streetrat, loja e
-                      ficha completa.
+                    <span className="block text-xs leading-tight">
+                      Cyberpunk RED: Complete Package, Edgerunner ou Streetrat, loja e ficha.
                     </span>
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  className="flex items-center gap-3 border border-[var(--cp-line)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-red)] hover:bg-[rgba(255,0,60,0.08)]"
+                  className="flex items-center gap-3 border-[3px] border-[var(--branco)] bg-[var(--vermelho)] px-3 py-1.5 text-left text-white hover:translate-x-1 hover:shadow-[4px_4px_0_var(--branco)]"
                   onClick={() => {
                     setHomeOpen(false);
                     setCanalOpen(true);
                   }}
                 >
-                  <Radio size={22} className="shrink-0 text-[var(--cp-red)]" />
+                  <Radio size={26} className="shrink-0" />
                   <span className="min-w-0">
-                    <span className="hud-label block text-sm text-white">
+                    <span className="hud-label block text-lg leading-none">
                       CANAL // CRIAR SESSÃO
                     </span>
-                    <span className="block text-[11px] text-[var(--cp-dim)]">
-                      Seja o Canal: crie a sessão, gere o código, publique trampos, POIs e rotas.
+                    <span className="block text-xs leading-tight">
+                      Seja o Canal: código da sessão, trampos, POIs e rotas no mapa.
                     </span>
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  className="flex items-center gap-3 border border-[var(--cp-line)] px-3 py-3 text-left transition-colors hover:border-[var(--cp-cyan)] hover:bg-[rgba(0,240,255,0.06)]"
+                  className="flex items-center gap-3 border-[3px] border-[var(--branco)] bg-black px-3 py-1.5 text-left text-[var(--branco)] hover:translate-x-1 hover:bg-[var(--branco)] hover:text-black hover:shadow-[4px_4px_0_var(--vermelho)]"
                   onClick={() => {
                     setHomeOpen(false);
                     setCanalOpen(true);
                   }}
                 >
-                  <LogIn size={22} className="shrink-0 text-[var(--cp-cyan)]" />
+                  <LogIn size={26} className="shrink-0" />
                   <span className="min-w-0">
-                    <span className="hud-label block text-sm text-white">
+                    <span className="hud-label block text-lg leading-none">
                       {session ? "ABRIR CANAL DA SESSÃO" : "ENTRAR EM SESSÃO"}
                     </span>
-                    <span className="block text-[11px] text-[var(--cp-dim)]">
+                    <span className="block text-xs leading-tight">
                       {session
                         ? `Sessão ativa ${session.code} — abra o painel do Canal.`
-                        : "Entre com o código de 6 caracteres de um Canal ou crie a sua sessão."}
+                        : "Entre com o código de 6 caracteres de um Canal."}
                     </span>
                   </span>
                 </button>
               </div>
+            </div>
 
-              <p className="text-center text-[10px] text-[var(--cp-dim)]">
-                // DADOS SALVOS LOCALMENTE NESTE NAVEGADOR
-              </p>
+            <div className="flex justify-end border-t-[3px] border-[var(--branco)] bg-black px-2 py-1">
+              <BitmapDither width={240} height={32} color="#eb0037" corner="br" />
             </div>
           </div>
         </div>
