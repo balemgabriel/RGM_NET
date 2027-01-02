@@ -117,8 +117,13 @@ export function AgentShell() {
             >
               <Menu size={16} />
             </button>
-            <span className="hud-label hidden text-xl leading-none text-[var(--cp-red)] sm:inline">
-              RGM<span className="text-[var(--cp-yellow)]">_</span>NET
+            <img
+              src="/icons/chimarrao.gif"
+              alt="RM_NET"
+              className="h-7 w-7 shrink-0 border-2 border-[var(--branco)] bg-black object-contain sm:h-8 sm:w-8"
+            />
+            <span className="hud-label hidden text-xl leading-none text-[var(--vermelho)] sm:inline">
+              RM<span className="text-[var(--amarelo)]">_</span>NET
             </span>
             <div className="flex items-center gap-1">
               <label
@@ -182,7 +187,10 @@ export function AgentShell() {
               }`}
             >
               {gmMode ? <Lock size={14} /> : <ShieldAlert size={14} />}
-              {gmMode ? "GM: ON" : "GM_OVERRIDE"}
+              <span className="hidden min-[380px]:inline">
+                {gmMode ? "GM: ON" : "GM_OVERRIDE"}
+              </span>
+              <span className="min-[380px]:hidden">GM</span>
             </button>
           </div>
         </div>
@@ -195,21 +203,21 @@ export function AgentShell() {
             <button
               type="button"
               className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
-              onClick={() => exportJson("rgm_net_mapa.json", { territories: state.territories })}
+              onClick={() => exportJson("rm_net_mapa.json", { territories: state.territories })}
             >
               <Download size={13} /> MAPA
             </button>
             <button
               type="button"
               className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
-              onClick={() => exportJson("rgm_net_gigs.json", state.gigs)}
+              onClick={() => exportJson("rm_net_gigs.json", state.gigs)}
             >
               <Download size={13} /> TRAMPOS
             </button>
             <button
               type="button"
               className="hud-label flex items-center gap-1 border-2 border-[var(--linha)] px-1.5 py-0.5 text-[10px] hover:border-[var(--branco)] hover:bg-[var(--branco)] hover:text-black"
-              onClick={() => exportJson("rgm_net_backup.json")}
+              onClick={() => exportJson("rm_net_backup.json")}
             >
               <Download size={13} /> ALL
             </button>
@@ -345,7 +353,7 @@ export function AgentShell() {
         <div className="absolute inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/90 p-3 sm:items-center">
           <div className="my-auto w-full max-w-xl border-[3px] border-[var(--branco)] bg-black shadow-[8px_8px_0_var(--vermelho)]">
             <div className="hud-window-bar hud-label">
-              <span className="hud-window-title">rgm_net.exe</span>
+              <span className="hud-window-title">rm_net.exe</span>
               <button
                 type="button"
                 className="hud-window-code cursor-pointer hover:underline"
@@ -358,15 +366,24 @@ export function AgentShell() {
             </div>
 
             <div className="p-3">
-              <p className="hud-label text-xs text-[var(--cp-dim)]">
-                // terminal de rede regional · poa-metro
-              </p>
-              <h1 className="hud-label mt-0.5 text-3xl leading-none text-[var(--vermelho)]">
-                RGM<span className="text-[var(--amarelo)]">_</span>NET
-              </h1>
-              <p className="mt-1 text-sm text-[var(--cp-dim)]">
-                Porto Alegre · Viamão · Canoas · Alvorada · Guaíba
-              </p>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/icons/chimarrao.gif"
+                  alt="RM_NET"
+                  className="h-16 w-16 shrink-0 border-2 border-[var(--branco)] bg-black object-contain sm:h-20 sm:w-20"
+                />
+                <div className="min-w-0">
+                  <p className="hud-label text-xs text-[var(--cp-dim)]">
+                    // terminal de rede regional · poa-metro
+                  </p>
+                  <h1 className="hud-label mt-0.5 text-3xl leading-none text-[var(--vermelho)]">
+                    RM<span className="text-[var(--amarelo)]">_</span>NET
+                  </h1>
+                  <p className="mt-1 text-sm text-[var(--cp-dim)]">
+                    Porto Alegre · Viamão · Canoas · Alvorada · Guaíba
+                  </p>
+                </div>
+              </div>
 
               <div className="mt-3 space-y-0.5 border-y-2 border-[var(--linha)] py-2 text-sm">
                 <p>

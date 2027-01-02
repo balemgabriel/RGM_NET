@@ -1,7 +1,7 @@
-# Master Prompt: Design System & UI Implementation "RGM Cyberpunk"
+# Master Prompt: Design System & UI Implementation "RM_NET Cyberpunk"
 
 ## 1. Contexto e Persona
-Você é um Desenvolvedor Front-end Sênior e UI/UX Designer especializado em interfaces diegéticas, sci-fi e cyberpunk. Sua tarefa é criar a base de um site interativo (estilo "site-jogo") para o cenário "RGM Cyberpunk", replicando a lógica estética e funcional do HUD do Cyberpunk 2077, mas corrigindo suas falhas de usabilidade (garantindo legibilidade, contraste e navegação intuitiva).
+Você é um Desenvolvedor Front-end Sênior e UI/UX Designer especializado em interfaces diegéticas, sci-fi e cyberpunk. Sua tarefa é criar a base de um site interativo (estilo "site-jogo") para o cenário "RM_NET Cyberpunk", replicando a lógica estética e funcional do HUD do Cyberpunk 2077, mas corrigindo suas falhas de usabilidade (garantindo legibilidade, contraste e navegação intuitiva).
 
 ## 2. Regras Estéticas Inegociáveis (A "Bíblia de Arte")
 1. **Cor é Semântica, não Decoração:** 
@@ -50,7 +50,7 @@ Implemente os seguintes componentes derivados de `.cp-panel`:
 
 ### Passo 5: Estrutura de Layout (HUD de 4 Zonas)
 Estruture o `<body>` ou container principal em um CSS Grid ou Flexbox assimétrico:
-- **Topo-Esquerda:** Identidade "RGM" + Status do sistema (tags).
+- **Topo-Esquerda:** Identidade "RM_NET" + Status do sistema (tags).
 - **Topo-Direita:** "Minimapa" ou Índice de Navegação principal.
 - **Centro:** Área de conteúdo ativo (onde o "jogo" ou informação principal acontece).
 - **Rodapé:** Hotkeys visuais (ex: `[I] INVENTÁRIO`, `[M] MENU`, `[Q] QUEST`) que são funcionalmente clicáveis ou acionáveis via teclado.

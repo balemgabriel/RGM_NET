@@ -1,6 +1,6 @@
 {
-  "name": "RGM_NET // Agent OS",
-  "short_name": "RGM_NET",
+  "name": "RM_NET // Agent OS",
+  "short_name": "RM_NET",
   "description": "Terminal Cyberdeck de RPG de mesa Cyberpunk — POA-METRO",
   "start_url": "/",
   "display": "standalone",
@@ -9,6 +9,12 @@
   "orientation": "portrait-primary",
   "lang": "pt-BR",
   "icons": [
+    {
+      "src": "/icons/chimarrao.gif",
+      "sizes": "384x384",
+      "type": "image/gif",
+      "purpose": "any"
+    },
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",

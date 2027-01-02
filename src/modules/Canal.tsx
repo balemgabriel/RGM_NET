@@ -447,7 +447,7 @@ export function CanalPanel() {
         brackets
         elevated
         label="// CANAL · SESSÃO"
-        code="RGM.LINK"
+        code="RM.LINK"
         className="my-auto w-full max-w-2xl"
       >
         <div className="space-y-3 p-3">

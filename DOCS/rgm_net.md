@@ -1,9 +1,9 @@
-# RGM_NET — Convenções do Projeto
+# RM_NET — Convenções do Projeto
 
-> Nome oficial do projeto: `RGM_NET` (também usado como identidade `RGM` no HUD).
+> Nome oficial do projeto: `RM_NET` (também usado como identidade `RM` no HUD).
 
 ## Projeto e Documentação
-- **Nome do projeto:** `RGM_NET`
+- **Nome do projeto:** `RM_NET`
 - **Documentos:** todos os documentos do projeto ficam na pasta `DOCS/` (raiz do repositório).
 - **Deploy:** Vercel (Next.js App Router).
 
@@ -20,6 +20,7 @@ Fonte e paleta seguem `DOCS/novaidentidade.zip` (`identidade.md`, `cores.md`, `c
 - **Janelas:** barra de título branca com texto preto e nome de arquivo (`canal_privado.exe [X]`), borda branca e sombra dura.
 - **Dither bitmap:** pixels quadrados de 8px em matriz Bayer 4×4 saindo de um canto; nunca atrás de texto (`src/components/BitmapDither.tsx`).
 - **Acessibilidade:** foco visível no teclado e animações desligadas com `prefers-reduced-motion`.
+- **Ícone oficial:** `DOCS/chimarrao.gif` (cuia de chimarrão pixel-art animada), usado no header/menu (`public/icons/chimarrao.gif`), no favicon e nos ícones PNG do manifest/apple (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`).
 
 ### Tokens implementados
 ```css

@@ -4,18 +4,21 @@ import { CanalProvider } from "@/context/CanalContext";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RGM_NET // Agent OS",
+  title: "RM_NET // Agent OS",
   description:
     "Terminal Cyberdeck de RPG de mesa Cyberpunk — Região Metropolitana de Porto Alegre",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "RGM_NET",
+    title: "RM_NET",
   },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    icon: [
+      { url: "/icons/chimarrao.gif", type: "image/gif" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

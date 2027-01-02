@@ -1,4 +1,4 @@
-# RGM_NET // Agent OS
+# RM_NET // Agent OS
 
 Terminal portátil (PWA) de RPG de mesa Cyberpunk ambientado na Região Metropolitana de Porto Alegre.
 
@@ -32,9 +32,10 @@ Segue o manual `DOCS/novaidentidade.zip` (`identidade.md`, `cores.md`, `componen
 - **Fonte:** `VT323` (peso único), hierarquia por tamanho e cor — título 48px, subtítulo 32px, texto 22px, mínimo 18px.
 - **Cores:** preto `#000000` de fundo, branco `#e8eaf0` de texto, verde `#00a650` (ok/online/executar), vermelho `#eb0037` (marca/alerta/cancelar), amarelo `#ffe600` (dinheiro/aviso/seleção) e cinza `#333333`/linha `#2e2e2e`; secundárias (azul, laranja, rosa, roxo, ciano) apenas em facções, categorias e mapa.
 - **Geometria:** cantos retos (`border-radius: 0`), bordas de 2–3px, sem blur/degradê liso, sombra dura (`8px 8px 0 var(--vermelho)`).
-- **Janelas:** `HudPanel` usa barra de título branca com texto preto e nome de arquivo (`canal_sessao.exe [RGM.LINK]`), borda branca e sombra dura.
+- **Janelas:** `HudPanel` usa barra de título branca com texto preto e nome de arquivo (`canal_sessao.exe [RM.LINK]`), borda branca e sombra dura.
 - **Botões:** caixa alta 26px, borda branca 3px e fundo chapado — `.hud-btn-primary` verde (executar), `.hud-btn-danger` vermelho (cancelar/excluir), `.hud-btn` preto/amarelo no hover.
 - **Dither bitmap:** componente `BitmapDither` (Bayer 4×4, pixels de 8px) usado como decoração de canto no menu principal — nunca atrás de texto.
+- **Ícone:** `DOCS/chimarrao.gif` (cuia de chimarrão pixel-art animada) é o ícone oficial — usado no header, no menu principal, no favicon (`public/icons/chimarrao.gif`) e nos ícones PNG do PWA/apple gerados a partir dele (`public/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`).
 - **Acessibilidade:** foco visível em amarelo e animações desligadas com `prefers-reduced-motion`.
 
 ## Layout
